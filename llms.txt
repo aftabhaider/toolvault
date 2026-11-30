@@ -20,7 +20,13 @@ Calculators normalise units before calculating, keep full precision internally a
 
 - [Free Online Calculators: Construction, Solar & Electrical](https://toolvault.aftabjordan1.workers.dev/calculators/): Every free ToolVault calculator in one place: concrete, gravel, paint, stairs, roof pitch, square footage, AC BTU, voltage drop and solar sizing, in metric or imperial units.
 - [AC BTU Calculator — Air Conditioner Size for Any Room](https://toolvault.aftabjordan1.workers.dev/calculators/ac-btu-calculator): Free AC BTU calculator for room air-conditioner sizing. Enter room dimensions, ceiling height, sunlight, occupants and kitchen use to estimate cooling BTU, tons and kW.
+- [Age Calculator – Exact Age in Years, Months and Days](https://toolvault.aftabjordan1.workers.dev/calculators/age-calculator): Calculate exact age from a date of birth in years, months and days, plus total months, weeks and days, the day of the week you were born and days until your next birthday.
+- [Date Calculator – Days Between Dates, Add or Subtract Days](https://toolvault.aftabjordan1.workers.dev/calculators/date-calculator): Count the days between two dates (with weeks, months, years and weekdays), or add and subtract days, months or years from a date. Free and exact.
+- [Final Grade Calculator – What Do I Need on My Final Exam?](https://toolvault.aftabjordan1.workers.dev/calculators/final-grade-calculator): Find the score you need on your final exam to get the course grade you want, from your current grade and the final's weight. Shows what you need for an A, B, C or D.
+- [GPA Calculator – Semester & Cumulative GPA (4.0 Scale, Weighted)](https://toolvault.aftabjordan1.workers.dev/calculators/gpa-calculator): Calculate your semester and cumulative GPA on the US 4.0 scale from letter grades and credit hours. Optional weighted GPA for honors and AP/IB classes.
+- [Percentage Calculator – Percent of, % Change, Increase & Decrease](https://toolvault.aftabjordan1.workers.dev/calculators/percentage-calculator): Free percentage calculator: find X% of a number, what percent one number is of another, percentage change, increase or decrease by a percent, and percentage difference.
 - [Square Footage Calculator — Calculate Square Feet & Square Meters](https://toolvault.aftabjordan1.workers.dev/calculators/square-footage-calculator): Free square footage calculator for rooms, floors and simple shapes. Enter length and width to calculate square feet, square meters and square yards, with support for multiple rooms, triangles and circles.
+- [Time Card Calculator – Hours Worked, Breaks & Overtime Pay](https://toolvault.aftabjordan1.workers.dev/calculators/time-card-calculator): Free time card calculator: add up hours worked for the week from start and end times, subtract unpaid breaks, handle overnight shifts and calculate overtime and pay.
 
 ## Solar
 
@@ -68,6 +74,8 @@ Calculators normalise units before calculating, keep full precision internally a
 - [Miles to KM Converter (mi to km) – Exact](https://toolvault.aftabjordan1.workers.dev/converters/miles-to-km): Convert miles to kilometres and km to miles. Exact (1 mile = 1.609344 km), with a chart including 5K, 10K, half marathon and marathon distances.
 - [ML to OZ Converter (ml to fl oz, US & UK)](https://toolvault.aftabjordan1.workers.dev/converters/ml-to-oz): Convert millilitres to fluid ounces and fl oz to ml, in US or UK fluid ounces. Exact definitions, with a chart for drinks, cooking and bottles.
 - [MM to Inches Converter with Fractions (mm to in)](https://toolvault.aftabjordan1.workers.dev/converters/mm-to-inches): Convert millimetres to inches and inches to mm. Exact (1 in = 25.4 mm), with a chart that also shows the nearest 1/16-inch fraction for tape measures and drill bits.
+- [Sheet Metal Gauge Chart & Converter – Gauge to mm and Inches](https://toolvault.aftabjordan1.workers.dev/converters/sheet-metal-gauge-chart): Convert sheet metal gauge to thickness in mm and inches for steel, galvanized steel, stainless steel and aluminum, or find the gauge for a thickness. Full gauge chart.
+- [Wire Gauge Converter – AWG to mm², mm² to AWG, SWG Chart](https://toolvault.aftabjordan1.workers.dev/converters/wire-gauge-converter): Convert American Wire Gauge (AWG) to mm² and diameter, mm² to AWG, and British SWG to mm. Full AWG and SWG charts calculated from the standard definitions.
 
 ## Image Tools
 

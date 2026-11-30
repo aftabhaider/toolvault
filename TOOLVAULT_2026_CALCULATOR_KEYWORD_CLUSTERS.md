@@ -184,7 +184,7 @@ Next portfolio target:
 
 Live since 2026-11-25: 10 unit converters (/converters/), 5 browser PDF tools (JPG to PDF, PDF to JPG, Split, Rotate, Compress) and 4 browser image tools (/images/: HEIC to JPG, Compress, Resize, Convert).
 
-Tier 2 — everyday tools (high demand; some queries also get a Google answer box):
+Tier 2 — everyday tools (high demand; some queries also get a Google answer box). Live since 2026-11-30:
 1. Percentage calculator (percent of, percent change, X is what % of Y)
 2. Age calculator (exact years, months, days; next birthday)
 3. Date difference / days between dates, add or subtract days
