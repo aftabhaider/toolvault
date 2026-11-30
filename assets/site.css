@@ -432,3 +432,8 @@ body.tv-site > main,body.tv-site > .tv-main{padding-top:14px}
 
 /* ------------------------------------------------------------ print */
 @media print{#tv-header,#tv-footer,#tv-crumbs,#tv-skip{display:none!important}body.tv-site{background:#fff!important}}
+
+/* Tier 3 calculators */
+.tv-calc.tv-dc .tv-ac{display:none}
+.tv-in.tv-computed{background:#eef8f3;border-color:#9fd5bd;font-weight:700}
+.tv-calc select.tv-in{width:100%}

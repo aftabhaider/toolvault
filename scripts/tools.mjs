@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { GRADE_POINTS } from "../calculators/grade-engine.js";
 import { percentOf, whatPercent, percentChange, applyPercent, percentDifference } from "../calculators/percentage-engine.js";
 import { finalNeeded } from "../calculators/grade-engine.js";
+import { MASONRY } from "../construction/materials-engine.js";
 import { AWG_LABELS, awgDiameterMm, awgDiameterIn, awgAreaMm2, awgCircularMils, SWG_IN, swgDiameterMm, swgAreaMm2, sheetThicknessIn, SHEET_MATERIALS } from "../converters/gauge-engine.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -20,7 +21,7 @@ const SITE = "https://toolvault.aftabjordan1.workers.dev";
 const ROBOTS = "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1";
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const fx = (v, d) => Number.isFinite(v) ? Number(v.toFixed(d)).toLocaleString("en-US", { maximumFractionDigits: d }) : "—";
-const HUBS = { calculators: "Calculators", converters: "Converters" };
+const HUBS = { calculators: "Calculators", converters: "Converters", construction: "Construction", engineering: "Engineering" };
 
 const inp = (name, value = "", attrs = "") => `<input class="tv-in" name="${name}" type="number" inputmode="decimal" step="any" value="${value}"${attrs}>`;
 const out = key => `<output class="tv-out" data-out="${key}">—</output>`;
@@ -29,6 +30,242 @@ const table = (head, rows) => `<div class="tv-table-wrap"><table class="tv-table
 
 const GRADE_OPTIONS = Object.keys(GRADE_POINTS).map(g => `<option>${g}</option>`).join("");
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+// ------------------------------------------------------------------ Tier 3
+const units = () => `<div class="tv-field"><span>Units</span><div class="tv-seg" role="radiogroup"><label><input type="radio" name="units" value="imp" checked><span>Imperial (ft, in)</span></label><label><input type="radio" name="units" value="met"><span>Metric (m, cm)</span></label></div></div>`;
+const dim = (name, label, value, kind) => `<label class="tv-field"><span>${esc(label)} (<span data-u="${kind}">${kind === "long" ? "ft" : kind === "short" ? "in" : "ft²"}</span>)</span>${inp(name, value, ` min="0" data-kind="${kind}"`)}</label>`;
+const pct = (name, label, value) => `<label class="tv-field"><span>${esc(label)} (%)</span>${inp(name, value, ' min="0" max="100"')}</label>`;
+const err = `<p class="tv-error" data-out="error"></p>`;
+const BULK_OPTIONS = [["topsoil", "Topsoil (1.3 t/m³)"], ["sand", "Sand (1.6 t/m³)"], ["gravel", "Gravel (1.6 t/m³)"], ["mulch", "Mulch (0.4 t/m³)"], ["compost", "Compost (0.7 t/m³)"], ["none", "Volume only"]];
+const bulkWidget = material => () => `<div class="tv-calc" data-mat="bulk">${units()}
+<div class="tv-fields">${dim("l", "Length", 20, "long")}${dim("w", "Width", 10, "long")}${dim("d", "Depth", material === "topsoil" ? 4 : 3, "short")}${pct("waste", "Extra allowance", 10)}</div>
+<div class="tv-fields"><label class="tv-field"><span>Material</span><select class="tv-in" name="material">${BULK_OPTIONS.map(([k, l]) => `<option value="${k}"${k === material ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+<label class="tv-field"><span>Density (t/m³)</span>${inp("density", material === "none" ? "" : material === "topsoil" ? 1.3 : 1.6, ' min="0"')}</label>
+<label class="tv-field"><span>Bag size</span><select class="tv-in" name="bag"><option value="0.75">0.75 ft³</option><option value="1">1 ft³</option><option value="1.5">1.5 ft³</option><option value="2" selected>2 ft³</option><option value="25L">25 L</option><option value="40L">40 L</option><option value="50L">50 L</option></select></label></div>${err}
+<div class="tv-stats">${stat("Cubic yards", "yd3", true)}${stat("Cubic feet", "ft3")}${stat("Cubic metres", "m3")}${stat("Weight", "weight")}${stat("Bags", "bags")}</div></div>`;
+
+const TIER3 = [
+  {
+    slug: "cubic-yard-calculator", dir: "construction", script: "/construction/materials-ui.js",
+    title: "Cubic Yard Calculator – Yards of Soil, Gravel, Mulch & Sand",
+    h1: "Cubic Yard Calculator",
+    description: "Calculate cubic yards from length, width and depth in feet and inches or metres. Get cubic feet, cubic metres, weight in tons and bag counts for soil, sand, gravel and mulch.",
+    intro: "Work out how many cubic yards of material you need for an area, from its length, width and depth. Results also show cubic feet, cubic metres, weight and the number of bags.",
+    widget: bulkWidget("gravel"),
+    formula: ["Cubic yards = length (ft) × width (ft) × depth (ft) ÷ 27", "Depth in inches ÷ 12 = depth in feet; 1 yd³ = 27 ft³ = 0.7646 m³"],
+    example: () => "A 20 × 10 ft area filled 3 in deep is 20 × 10 × 0.25 = 50 ft³, which is 50 ÷ 27 = 1.85 yd³. With a 10% allowance, order about 2.04 yd³.",
+    about: [["Weight and density", "Weight depends on the material and how wet it is. The densities used (topsoil 1.3, sand and gravel 1.6, compost 0.7, mulch 0.4 t/m³) are typical loose values; change them to your supplier’s figure if you have it."],
+            ["Ordering", "Suppliers usually sell bulk material by the cubic yard (US) or cubic metre/tonne (UK and Europe), often in half-yard steps. Round up, and add an allowance for settling and uneven ground."]],
+    faq: [["How do I calculate cubic yards?", "Multiply length × width × depth in feet, then divide by 27. Convert inches to feet by dividing by 12."],
+          ["How many cubic feet are in a cubic yard?", "27 (3 ft × 3 ft × 3 ft)."],
+          ["How many bags make a cubic yard?", "13.5 bags of 2 ft³, 27 bags of 1 ft³, or 36 bags of 0.75 ft³."],
+          ["How much does a cubic yard of gravel weigh?", "About 1.2–1.4 US tons (2,400–2,800 lb), depending on the stone and moisture."]],
+    related: ["/construction/topsoil-calculator", "/construction/gravel-calculator", "/construction/mulch-calculator", "/construction/concrete-calculator"],
+  },
+  {
+    slug: "topsoil-calculator", dir: "construction", script: "/construction/materials-ui.js",
+    title: "Topsoil Calculator – How Much Topsoil Do I Need?",
+    h1: "Topsoil Calculator",
+    description: "Find how much topsoil you need for lawns, raised beds and gardens: cubic yards, cubic metres, tons and bags from area and depth in imperial or metric units.",
+    intro: "Calculate the topsoil for a new lawn, garden bed or raised bed. Enter the area and depth to get cubic yards, tonnes and bags.",
+    widget: bulkWidget("topsoil"),
+    formula: ["Volume = length × width × depth", "Cubic yards = cubic feet ÷ 27; weight = volume × density (topsoil ≈ 1.3 t/m³, about 1.1 US tons per yd³)"],
+    example: () => "Raising a 20 × 10 ft bed by 4 in needs 20 × 10 × (4 ÷ 12) = 66.7 ft³ = 2.47 yd³ of topsoil. With 10% extra for settling, order about 2.7 yd³.",
+    about: [["Recommended depths", "New lawns: 4–6 in (10–15 cm). Vegetable beds and borders: 8–12 in (20–30 cm). Top-dressing an existing lawn: ¼–½ in (0.5–1 cm)."],
+            ["Settling", "Loose topsoil settles by 10–20% after watering and compaction, which is why the default extra allowance is 10%."]],
+    faq: [["How much topsoil do I need for a lawn?", "4–6 in for a new lawn. For 1,000 ft² at 4 in, that is 1,000 × 4 ÷ 12 ÷ 27 = 12.3 yd³."],
+          ["How much does a cubic yard of topsoil weigh?", "Roughly 1,900–2,200 lb (0.95–1.1 US tons) when moist; wet soil can be heavier."],
+          ["How many bags of topsoil make a yard?", "About 13.5 bags of 2 ft³ or 27 bags of 1 ft³."],
+          ["Is topsoil sold by weight or volume?", "Usually by volume (cubic yard or cubic metre) in bulk, and by volume (ft³ or litres) in bags. Some UK suppliers sell by the tonne bag."]],
+    related: ["/construction/cubic-yard-calculator", "/construction/mulch-calculator", "/construction/gravel-calculator", "/calculators/square-footage-calculator"],
+  },
+  {
+    slug: "tile-calculator", dir: "construction", script: "/construction/materials-ui.js",
+    title: "Tile Calculator – How Many Tiles and Boxes Do I Need?",
+    h1: "Tile Calculator",
+    description: "Calculate how many floor or wall tiles you need from the area, tile size and grout gap, including waste and the number of boxes. Imperial or metric.",
+    intro: "Enter the area to tile, the tile size and the grout gap to get the number of tiles and boxes, with an allowance for cuts and breakage.",
+    widget: () => `<div class="tv-calc" data-mat="tile">${units()}
+<div class="tv-fields">${dim("l", "Area length", 12, "long")}${dim("w", "Area width", 10, "long")}</div>
+<div class="tv-fields"><label class="tv-field"><span>Tile length (<span data-u="short">in</span>)</span>${inp("tl", 12, ' min="0" data-kind="short"')}</label><label class="tv-field"><span>Tile width (<span data-u="short">in</span>)</span>${inp("tw", 12, ' min="0" data-kind="short"')}</label>
+<label class="tv-field"><span>Grout gap (in / mm)</span>${inp("grout", 0.125, ' min="0"')}</label>${pct("waste", "Waste allowance", 10)}<label class="tv-field"><span>Tiles per box</span>${inp("perbox", 10, ' min="0"')}</label></div>${err}
+<div class="tv-stats">${stat("Tiles needed", "tiles", true)}${stat("Boxes", "boxes")}${stat("Area", "area")}${stat("Tiles per area", "per")}</div></div>`,
+    formula: ["Tiles = area ÷ ((tile length + grout) × (tile width + grout)) × (1 + waste)", "Boxes = tiles ÷ tiles per box, rounded up"],
+    example: () => "A 12 × 10 ft floor (120 ft²) with 12 × 12 in tiles and no grout gap needs 120 tiles; with a 10% allowance, 132 tiles. At 10 per box, that is 14 boxes.",
+    about: [["Waste allowance", "Use about 10% for straight layouts, 15% for diagonal or herringbone patterns, and more for small or irregular rooms with many cuts. Keep a few spare tiles for future repairs: the same batch is hard to match later."],
+            ["Grout gap", "In imperial mode the grout gap is in inches (⅛ in = 0.125); in metric mode it is in millimetres. Wider joints mean slightly fewer tiles."]],
+    faq: [["How many tiles do I need for 100 square feet?", "With 12 × 12 in tiles, 100 tiles plus 10% for waste: about 110. With 6 × 6 in tiles, 400 plus waste."],
+          ["How do I calculate tiles for a wall?", "Measure the wall’s width and height, subtract windows and doors, and enter the remaining area."],
+          ["Should I include the grout gap?", "Yes for accuracy: each tile occupies its size plus one grout joint. The difference matters most with small tiles."],
+          ["How many extra tiles should I buy?", "10% is standard; 15% for diagonal layouts or patterned tiles."]],
+    related: ["/construction/flooring-calculator", "/calculators/square-footage-calculator", "/construction/drywall-calculator", "/construction/paint-calculator"],
+  },
+  {
+    slug: "flooring-calculator", dir: "construction", script: "/construction/materials-ui.js",
+    title: "Flooring Calculator – Square Feet and Boxes of Laminate, Vinyl or Wood",
+    h1: "Flooring Calculator",
+    description: "Calculate how much laminate, vinyl plank or hardwood flooring you need, in square feet or square metres and boxes, including a waste allowance.",
+    intro: "Enter the room size and the coverage printed on the flooring box to see how many boxes to buy, with an allowance for cuts.",
+    widget: () => `<div class="tv-calc" data-mat="floor">${units()}
+<div class="tv-fields">${dim("l", "Room length", 15, "long")}${dim("w", "Room width", 12, "long")}${pct("waste", "Waste allowance", 10)}<label class="tv-field"><span>Coverage per box (<span data-u="area">ft²</span>)</span>${inp("cov", 20, ' min="0" data-kind="area"')}</label></div>${err}
+<div class="tv-stats">${stat("Boxes to buy", "boxes", true)}${stat("Room area", "area")}${stat("Area incl. waste", "need")}</div></div>`,
+    formula: ["Flooring needed = room area × (1 + waste)", "Boxes = flooring needed ÷ coverage per box, rounded up"],
+    example: () => "A 15 × 12 ft room is 180 ft². With 10% waste you need 198 ft²; at 20 ft² per box, buy 10 boxes (200 ft²).",
+    about: [["Waste allowance", "Use 5–10% for straight plank layouts in simple rooms, and 15% for diagonal or herringbone patterns or rooms with many corners."],
+            ["Irregular rooms", "Split L-shaped or irregular rooms into rectangles, work out each area with the square footage calculator, and add them together."]],
+    faq: [["How much flooring do I need?", "Multiply the room’s length by its width, add 10% for cuts, then divide by the coverage per box and round up."],
+          ["Where do I find coverage per box?", "It is printed on the box or product page, for example “19.63 sq ft per carton”."],
+          ["Should I buy extra boxes?", "Keep at least one spare box for repairs; flooring batches can differ slightly in colour."],
+          ["Does this work for carpet?", "Carpet is sold by the roll width, so seams and pile direction matter; use the area as a starting point and ask the supplier to plan the cuts."]],
+    related: ["/construction/tile-calculator", "/calculators/square-footage-calculator", "/construction/paint-calculator", "/construction/drywall-calculator"],
+  },
+  {
+    slug: "drywall-calculator", dir: "construction", script: "/construction/materials-ui.js",
+    title: "Drywall Calculator – How Many Sheets of Drywall Do I Need?",
+    h1: "Drywall Calculator",
+    description: "Calculate drywall (plasterboard) sheets for a room's walls and ceiling: subtract doors and windows, choose 4×8, 4×10, 4×12 or metric sheets, and add waste.",
+    intro: "Enter the room dimensions, door and window area and sheet size to get the number of drywall sheets for the walls and, optionally, the ceiling.",
+    widget: () => `<div class="tv-calc" data-mat="drywall">${units()}
+<div class="tv-fields">${dim("l", "Room length", 12, "long")}${dim("w", "Room width", 10, "long")}${dim("h", "Wall height", 8, "long")}${dim("open", "Doors and windows", 40, "area")}</div>
+<div class="tv-fields"><label class="tv-field"><span>Sheet size</span><select class="tv-in" name="sheet"><option value="4x8" selected>4 × 8 ft</option><option value="4x10">4 × 10 ft</option><option value="4x12">4 × 12 ft</option><option value="1.2x2.4m">1.2 × 2.4 m</option><option value="1.2x2.7m">1.2 × 2.7 m</option></select></label>${pct("waste", "Waste allowance", 10)}
+<label class="tv-check"><input type="checkbox" name="ceiling" checked> Include the ceiling</label></div>${err}
+<div class="tv-stats">${stat("Sheets needed", "sheets", true)}${stat("Area to cover", "net")}${stat("Walls", "walls")}${stat("Ceiling", "ceil")}${stat("Screws (estimate)", "screws")}</div></div>`,
+    formula: ["Wall area = 2 × (length + width) × height; add the ceiling (length × width) if included", "Sheets = (wall area + ceiling − openings) × (1 + waste) ÷ sheet area, rounded up"],
+    example: () => "A 12 × 10 ft room with 8 ft walls has 2 × 22 × 8 = 352 ft² of wall. Add the 120 ft² ceiling and subtract 40 ft² of openings: 432 ft². With 10% waste and 32 ft² sheets (4 × 8), you need 15 sheets.",
+    about: [["Sheet choice", "Longer sheets (4 × 12 ft) mean fewer joints to tape; 4 × 8 ft sheets are easier to carry and handle alone. In the UK and Europe, 1.2 × 2.4 m plasterboard is standard."],
+            ["Screws, tape and compound", "Plan on roughly one drywall screw per square foot (about 32 per 4 × 8 sheet). Joint tape and compound depend on the number of joints and the finish level, so ask your supplier."]],
+    faq: [["How many sheets of drywall do I need for a 12 × 12 room?", "With 8 ft walls: 384 ft² of wall, plus 144 ft² of ceiling, minus openings; around 15–17 sheets of 4 × 8 with waste."],
+          ["Should I subtract doors and windows?", "Yes, but many installers subtract only part of each opening, because offcuts rarely fit elsewhere. The waste allowance covers this."],
+          ["What size is a sheet of drywall?", "4 × 8 ft (32 ft²) is the most common; 4 × 10 and 4 × 12 ft are used to reduce joints. Metric plasterboard is usually 1.2 × 2.4 m."],
+          ["How much waste should I allow?", "10% for simple rooms; 15% for rooms with many corners, angles or openings."]],
+    related: ["/construction/paint-calculator", "/construction/tile-calculator", "/construction/flooring-calculator", "/calculators/square-footage-calculator"],
+  },
+  {
+    slug: "brick-calculator", dir: "construction", script: "/construction/materials-ui.js",
+    title: "Brick Calculator – Bricks and Blocks per Wall (US & UK Sizes)",
+    h1: "Brick and Block Calculator",
+    description: "Calculate how many bricks or concrete blocks a wall needs from its length and height, minus openings, for US modular brick, CMU block and UK/EU brick and block sizes.",
+    intro: "Enter the wall’s length and height and choose the brick or block size to get the number of units, including a waste allowance.",
+    widget: () => `<div class="tv-calc" data-mat="brick">${units()}
+<div class="tv-fields">${dim("l", "Wall length", 20, "long")}${dim("h", "Wall height", 8, "long")}${dim("open", "Doors and windows", 0, "area")}${pct("waste", "Waste allowance", 5)}</div>
+<div class="tv-fields"><label class="tv-field"><span>Brick or block</span><select class="tv-in" name="unit">${Object.entries(MASONRY).map(([k, u]) => `<option value="${k}">${esc(u.label)}</option>`).join("")}</select></label></div>${err}
+<div class="tv-stats">${stat("Bricks / blocks needed", "count", true)}${stat("Per area", "per")}${stat("Wall area", "net")}</div></div>`,
+    formula: ["Units per area = 1 ÷ ((brick length + joint) × (brick height + joint))", "Units = (wall area − openings) × units per area × (1 + waste)"],
+    example: () => "A 20 × 8 ft wall (160 ft²) in US modular brick at 6.75 per ft² needs 1,080 bricks; with 5% waste, 1,134.",
+    about: [["Brick sizes", "US modular brick (7⅝ × 2¼ in) is laid three courses per 8 in, giving 6.75 bricks per ft². Standard concrete block (8 × 8 × 16 in nominal) is 1.125 per ft². UK/EU brick (215 × 65 mm with 10 mm joints) is about 59–60 per m²; UK blocks (440 × 215 mm) are about 10 per m²."],
+            ["Single-skin walls", "The count is for one layer (wythe) of brick. Double the result for a solid two-skin wall, or calculate the inner block leaf separately for a cavity wall."]],
+    faq: [["How many bricks are in a square foot?", "About 6.75 US modular bricks per ft² with ⅜ in joints."],
+          ["How many bricks are in a square metre?", "About 60 UK/EU standard bricks (215 × 65 mm) per m² for a single-skin wall."],
+          ["How many concrete blocks do I need per square foot?", "1.125 standard 8 × 16 in blocks per ft² (one block covers 0.89 ft²)."],
+          ["How much extra should I buy?", "5% is common for bricks, more if you need many cut bricks around openings and corners."]],
+    related: ["/construction/concrete-calculator", "/construction/cubic-yard-calculator", "/construction/drywall-calculator", "/construction/paint-calculator"],
+  },
+  {
+    slug: "asphalt-calculator", dir: "construction", script: "/construction/materials-ui.js",
+    title: "Asphalt Calculator – Tons of Asphalt for a Driveway or Patch",
+    h1: "Asphalt Calculator",
+    description: "Calculate how many tons of hot-mix asphalt you need for a driveway, path or parking area from length, width and compacted thickness, in imperial or metric units.",
+    intro: "Estimate the asphalt for a driveway, path or patch from its area and compacted thickness. The result is in US tons and tonnes, the way asphalt is sold.",
+    widget: () => `<div class="tv-calc" data-mat="asphalt">${units()}
+<div class="tv-fields">${dim("l", "Length", 50, "long")}${dim("w", "Width", 12, "long")}${dim("t", "Compacted thickness", 2, "short")}${pct("waste", "Extra allowance", 5)}
+<label class="tv-field"><span>Density (<span data-density-unit>lb/ft³</span>)</span>${inp("density", 145, ' min="0"')}</label></div>${err}
+<div class="tv-stats">${stat("Asphalt needed", "tons", true)}${stat("Volume", "vol")}</div></div>`,
+    formula: ["Volume = length × width × compacted thickness", "Weight = volume × density (compacted hot-mix asphalt ≈ 145 lb/ft³ = 2.32 t/m³)"],
+    example: () => "A 50 × 12 ft driveway at 2 in thick is 600 × (2 ÷ 12) = 100 ft³. At 145 lb/ft³ that is 14,500 lb = 7.25 US tons; with 5% extra, about 7.6 tons.",
+    about: [["Thickness", "Residential driveways are typically 2–3 in (5–8 cm) of compacted asphalt over a prepared base; heavier traffic needs more. Enter the compacted thickness, not the loose depth."],
+            ["Density", "Compacted hot-mix asphalt is about 140–150 lb/ft³ (2.2–2.4 t/m³). Use your supplier’s figure if they give one."]],
+    faq: [["How many tons of asphalt do I need?", "Multiply length × width × thickness (in feet) to get ft³, multiply by 145 lb/ft³ and divide by 2,000 for US tons."],
+          ["How much area does a ton of asphalt cover?", "About 83 ft² at 2 in thick (2,000 ÷ 145 ÷ (2 ÷ 12))."],
+          ["Is this for asphalt millings or cold patch?", "It is set up for hot-mix asphalt. For millings or cold patch, change the density to the supplier’s figure."],
+          ["How thick should a driveway be?", "Commonly 2–3 in of asphalt on a compacted gravel base of 4–8 in; follow local practice and ground conditions."]],
+    related: ["/construction/gravel-calculator", "/construction/concrete-calculator", "/construction/cubic-yard-calculator", "/calculators/square-footage-calculator"],
+  },
+  {
+    slug: "watts-amps-converter", dir: "engineering", script: "/engineering/electrical-ui.js",
+    title: "Watts to Amps Calculator (and Amps to Watts) – DC, AC 1-Phase, 3-Phase",
+    h1: "Watts to Amps Calculator",
+    description: "Convert watts to amps and amps to watts for DC, single-phase AC and three-phase AC circuits, with power factor and kVA. Exact formulas.",
+    intro: "Convert between watts and amps for a known voltage. Choose DC, single-phase or three-phase AC and enter the power factor for AC loads.",
+    widget: () => `<div class="tv-calc" data-elec="power">
+<div class="tv-fields"><label class="tv-field"><span>Circuit</span><select class="tv-in" name="system"><option value="dc">DC</option><option value="single" selected>AC single-phase</option><option value="three">AC three-phase</option></select></label>
+<label class="tv-field"><span>Voltage (V)</span>${inp("volts", 120, ' min="0"')}</label><label class="tv-field tv-ac"><span>Power factor</span>${inp("pf", 1, ' min="0" max="1" step="0.01"')}</label></div>
+<div class="tv-fields"><label class="tv-field"><span>Current (A)</span>${inp("amps", 12.5, ' min="0"')}</label><label class="tv-field"><span>Power (W)</span>${inp("watts", 1500, ' min="0"')}</label></div>${err}
+<div class="tv-stats">${stat("Kilowatts", "kw", true)}${stat("Apparent power", "va")}</div></div>`,
+    formula: ["DC: W = V × A", "AC single-phase: W = V × A × PF", "AC three-phase: W = √3 × V(line-to-line) × A × PF"],
+    example: () => "A 1,500 W heater on 120 V draws 1,500 ÷ 120 = 12.5 A. A 10 A three-phase motor on 400 V with PF 0.85 uses √3 × 400 × 10 × 0.85 ≈ 5,889 W.",
+    about: [["Power factor", "Resistive loads such as heaters and incandescent lamps have a power factor of 1. Motors, compressors and many power supplies are typically 0.7–0.95; check the nameplate."],
+            ["Three-phase voltage", "Use the line-to-line voltage (for example 208, 400 or 480 V), not the line-to-neutral voltage."]],
+    faq: [["How many amps is 1,500 watts?", "12.5 A at 120 V, 6.5 A at 230 V (resistive load)."],
+          ["How do I convert amps to watts?", "Multiply amps by volts (and by the power factor for AC loads; by √3 as well for three-phase)."],
+          ["What is the difference between W and VA?", "VA (apparent power) is volts × amps; watts (real power) is VA × power factor. They are equal for resistive loads."],
+          ["Can I size a breaker from this?", "This gives the operating current. Breaker and wire sizes follow your electrical code, including continuous-load rules."]],
+    related: ["/engineering/ohms-law-calculator", "/engineering/electricity-cost-calculator", "/engineering/wire-size-calculator", "/engineering/voltage-drop-calculator"],
+  },
+  {
+    slug: "ohms-law-calculator", dir: "engineering", script: "/engineering/electrical-ui.js",
+    title: "Ohm's Law Calculator – Voltage, Current, Resistance and Power",
+    h1: "Ohm's Law Calculator",
+    description: "Enter any two of voltage, current, resistance and power to calculate the other two with Ohm's law and the power formula. Shows all formulas.",
+    intro: "Type any two values and the calculator fills in the other two. The values you typed most recently are kept; the others are calculated.",
+    widget: () => `<div class="tv-calc" data-elec="ohms">
+<div class="tv-fields"><label class="tv-field"><span>Voltage V (volts)</span><input class="tv-in" data-q="V" type="number" step="any" value="12" aria-label="Voltage"></label>
+<label class="tv-field"><span>Current I (amps)</span><input class="tv-in" data-q="I" type="number" step="any" value="2" aria-label="Current"></label>
+<label class="tv-field"><span>Resistance R (ohms)</span><input class="tv-in" data-q="R" type="number" step="any" aria-label="Resistance"></label>
+<label class="tv-field"><span>Power P (watts)</span><input class="tv-in" data-q="P" type="number" step="any" aria-label="Power"></label></div>${err}
+<div class="tv-stats">${stat("Result", "summary", true)}</div></div>`,
+    formula: ["V = I × R, I = V ÷ R, R = V ÷ I", "P = V × I = I² × R = V² ÷ R"],
+    example: () => "A 12 V supply driving 2 A sees a resistance of 12 ÷ 2 = 6 Ω and delivers 12 × 2 = 24 W.",
+    about: [["Where Ohm’s law applies", "It holds for resistive components at a steady temperature. For AC circuits with motors or capacitors, use impedance instead of resistance and include the power factor."],
+            ["Resistor power ratings", "Choose a resistor rated well above the calculated power, commonly at least twice, to keep it cool."]],
+    faq: [["What is Ohm’s law?", "Voltage equals current times resistance: V = I × R."],
+          ["How do I find resistance from voltage and current?", "Divide the voltage by the current: R = V ÷ I."],
+          ["How do I calculate power?", "Multiply voltage by current (P = V × I), or use I² × R or V² ÷ R."],
+          ["Why does the calculator change one of my values?", "With four quantities, only two can be chosen freely. It keeps the two you entered most recently and recalculates the others."]],
+    related: ["/engineering/watts-amps-converter", "/engineering/voltage-drop-calculator", "/engineering/wire-size-calculator", "/engineering/electricity-cost-calculator"],
+  },
+  {
+    slug: "electricity-cost-calculator", dir: "engineering", script: "/engineering/electrical-ui.js",
+    title: "Electricity Cost Calculator – kWh and Cost per Day, Month, Year",
+    h1: "Electricity Cost Calculator",
+    description: "Calculate how much electricity an appliance uses and what it costs per day, month and year from its wattage, hours of use and your price per kWh.",
+    intro: "Find out how much an appliance costs to run. Enter its power, how long it runs each day and your electricity price per kWh.",
+    widget: () => `<div class="tv-calc" data-elec="cost">
+<div class="tv-fields"><label class="tv-field"><span>Power (W)</span>${inp("watts", 1500, ' min="0"')}</label><label class="tv-field"><span>Hours per day</span>${inp("hours", 4, ' min="0" max="24"')}</label><label class="tv-field"><span>Number of devices</span>${inp("qty", 1, ' min="1" step="1"')}</label>
+<label class="tv-field"><span>Price per kWh</span>${inp("price", 0.17, ' min="0" step="0.01"')}</label><label class="tv-field"><span>Currency</span><input class="tv-in" type="text" name="cur" value="$" maxlength="4"></label></div>${err}
+<div class="tv-stats">${stat("Per month (30 days)", "month", true)}${stat("Per day", "day")}${stat("Per year", "year")}</div></div>`,
+    formula: ["kWh per day = watts × hours per day × number of devices ÷ 1,000", "Cost = kWh × price per kWh"],
+    example: () => "A 1,500 W space heater used 4 hours a day uses 1.5 × 4 = 6 kWh a day, 180 kWh a month. At $0.17 per kWh that is $1.02 a day, about $30.60 a month.",
+    about: [["Finding the wattage", "Check the label or manual. For appliances that cycle on and off, such as fridges, the label’s annual kWh figure divided by 365 gives a better daily figure than the wattage."],
+            ["Your price per kWh", "Use the energy rate from your bill, excluding fixed daily or monthly charges. Prices vary widely by country and supplier."]],
+    faq: [["How do I calculate electricity cost?", "Multiply the watts by hours of use, divide by 1,000 to get kWh, then multiply by your price per kWh."],
+          ["How much does it cost to run a 1,000 W appliance for an hour?", "1 kWh, so exactly your price per kWh, for example $0.17."],
+          ["What is a kWh?", "A kilowatt-hour: 1,000 watts used for one hour. It is the unit on your electricity bill."],
+          ["Does standby power count?", "Yes. A device drawing 5 W on standby all day uses 0.12 kWh a day, about 44 kWh a year."]],
+    related: ["/engineering/watts-amps-converter", "/solar/solar-load-calculator", "/solar/solar-energy-generation-calculator", "/engineering/ohms-law-calculator"],
+  },
+  {
+    slug: "wire-size-calculator", dir: "engineering", script: "/engineering/electrical-ui.js",
+    title: "Wire Size Calculator by Voltage Drop – AWG and mm²",
+    h1: "Wire Size Calculator (Voltage Drop)",
+    description: "Find the smallest copper or aluminum wire, in AWG and mm², that keeps voltage drop within your limit for a given current, voltage and cable length.",
+    intro: "Find the smallest cable that keeps voltage drop within your limit over a run. The result is checked against the actual drop for each recommended size.",
+    widget: () => `<div class="tv-calc" data-elec="wire">
+<div class="tv-fields"><label class="tv-field"><span>Circuit</span><select class="tv-in" name="system"><option value="dc">DC</option><option value="single" selected>AC single-phase</option><option value="three">AC three-phase</option></select></label>
+<label class="tv-field"><span>Voltage (V)</span>${inp("volts", 120, ' min="0"')}</label><label class="tv-field"><span>Current (A)</span>${inp("amps", 20, ' min="0"')}</label>
+<label class="tv-field"><span>One-way length</span>${inp("len", 50, ' min="0"')}</label><label class="tv-field"><span>Length unit</span><select class="tv-in" name="lenUnit"><option value="ft" selected>feet</option><option value="m">metres</option></select></label>
+<label class="tv-field"><span>Material</span><select class="tv-in" name="material"><option value="copper">Copper</option><option value="aluminum">Aluminum</option></select></label>${pct("drop", "Maximum voltage drop", 3)}</div>${err}
+<div class="tv-stats">${stat("Smallest AWG", "awg", true)}${stat("Smallest metric size", "metric")}${stat("Minimum cross-section", "min")}</div></div>`,
+    formula: ["Minimum area = k × I × L × ρ ÷ (allowed drop in volts), with k = 2 for DC and single-phase, √3 for three-phase", "ρ at 20 °C: copper 1.724 × 10⁻⁸ Ω·m, aluminum 2.826 × 10⁻⁸ Ω·m"],
+    example: () => "For 20 A at 120 V over 50 ft (15.24 m) with a 3% limit (3.6 V): 2 × 20 × 15.24 × 1.724 × 10⁻⁸ ÷ 3.6 = 2.92 mm², so AWG 12 (3.31 mm²) is the smallest that works.",
+    about: [["Ampacity comes first", "This calculator sizes for voltage drop only. Every conductor must also be rated for the current (ampacity) under your electrical code, for its insulation temperature and installation method (NEC Table 310.16 in the US, BS 7671 in the UK, IEC 60364 elsewhere). Use the larger of the two sizes."],
+            ["Resistance assumptions", "Resistance is taken at 20 °C and reactance is ignored, which suits most small and medium circuits. Cables running hot, or large AC feeders, have somewhat higher drop."]],
+    faq: [["What wire size do I need for 20 amps at 100 feet?", "At 120 V single-phase with a 3% limit, copper needs at least 5.84 mm², so AWG 9 (6.63 mm²); since odd sizes are rarely stocked, most people use AWG 8. Ampacity alone would allow 12 AWG copper for 20 A."],
+          ["What voltage drop is acceptable?", "A common design target is 3% for branch circuits and 5% total from the service to the load (an NEC recommendation, not a requirement)."],
+          ["Is the length one way or round trip?", "One way. The formula already counts the return conductor for DC and single-phase circuits."],
+          ["Why is aluminum wire larger?", "Aluminum has about 64% more resistance than copper, so it needs a larger cross-section for the same voltage drop."]],
+    related: ["/engineering/voltage-drop-calculator", "/converters/wire-gauge-converter", "/engineering/watts-amps-converter", "/engineering/ohms-law-calculator"],
+  },
+];
 
 export const TOOLS = [
   {
@@ -222,6 +459,7 @@ ${DAYS.map((d, i) => `<tr data-day><td>${d}</td><td data-label="Start"><input cl
           ["What gauge is 1 mm sheet?", "About 19–20 gauge in steel, depending on the material table; enter 1 in the thickness box to see the closest gauge for your material."]],
     related: ["/converters/wire-gauge-converter", "/converters/mm-to-inches", "/construction/board-foot-calculator", "/converters/cm-to-inches"],
   },
+  ...TIER3,
 ];
 
 // ------------------------------------------------------------------ rendering
@@ -230,6 +468,10 @@ const OTHER = {
   "/converters/cm-to-inches": "CM to Inches Converter", "/converters/mm-to-inches": "MM to Inches Converter",
   "/engineering/voltage-drop-calculator": "Voltage Drop Calculator", "/solar/solar-load-calculator": "Solar Load Calculator",
   "/construction/board-foot-calculator": "Board Foot Calculator",
+  "/construction/gravel-calculator": "Gravel Calculator", "/construction/mulch-calculator": "Mulch Calculator",
+  "/construction/concrete-calculator": "Concrete Calculator", "/construction/paint-calculator": "Paint Calculator",
+  "/calculators/square-footage-calculator": "Square Footage Calculator", "/engineering/voltage-drop-calculator": "Voltage Drop Calculator",
+  "/solar/solar-energy-generation-calculator": "Solar Energy Generation Calculator",
 };
 
 function scaleTable() {
@@ -238,7 +480,7 @@ function scaleTable() {
 
 function body(t) {
   const related = t.related.map(p => `<a class="tv-card" href="${p}"><span class="tv-card-body"><span class="tv-card-title">${esc(NAMES[p] || OTHER[p])}</span></span></a>`).join("");
-  const script = t.gauge ? "/converters/gauge-ui.js" : "/calculators/everyday-ui.js";
+  const script = t.script || (t.gauge ? "/converters/gauge-ui.js" : "/calculators/everyday-ui.js");
   return `<!-- tv:tool -->
 <section class="tv-page-hero tv-conv-hero"><div class="tv-conv-head"><h1>${esc(t.h1)}</h1><p class="tv-lead">${esc(t.intro)}</p></div>
 ${t.widget()}</section>

@@ -287,6 +287,63 @@ const tests = {
     check("sheet: 16 ga aluminum = 1.29 mm", (await out(p, "thick")).startsWith("1.29 mm"), await out(p, "thick"));
     noErrors(p, "sheet gauge"); await p.close();
   },
+  async tier3(b) {
+    const out = async (p, key) => (await p.locator(`[data-out="${key}"]`).first().textContent()).trim();
+    let p = await open(b, "/construction/cubic-yard-calculator.html");
+    await set(p, '[name="l"]', 10); await set(p, '[name="w"]', 10); await set(p, '[name="d"]', 3); await set(p, '[name="waste"]', 0);
+    check("cubic yard: 10×10 ft × 3 in = 0.93 yd³", (await out(p, "yd3")) === "0.93 yd³", await out(p, "yd3"));
+    check("cubic yard: 25 ft³, 13 bags of 2 ft³", (await out(p, "ft3")) === "25 ft³" && (await out(p, "bags")) === "13 bags", `${await out(p, "ft3")} ${await out(p, "bags")}`);
+    await p.click('label:has([name="units"][value="met"])'); await p.waitForTimeout(80);
+    check("cubic yard: metric switch keeps the volume", (await out(p, "m3")) === "0.71 m³" && close(await value(p, '[name="l"]'), 3.048, 1e-4), await out(p, "m3"));
+    noErrors(p, "cubic yard"); await p.close();
+
+    p = await open(b, "/construction/topsoil-calculator.html");
+    check("topsoil: 20×10 ft × 4 in +10% = 2.72 yd³", (await out(p, "yd3")) === "2.72 yd³", await out(p, "yd3"));
+    noErrors(p, "topsoil"); await p.close();
+
+    p = await open(b, "/construction/tile-calculator.html");
+    await set(p, '[name="grout"]', 0);
+    check("tile: 120 ft², 12×12 in, 10% = 132 tiles, 14 boxes", (await out(p, "tiles")) === "132 tiles" && (await out(p, "boxes")).startsWith("14 boxes"), `${await out(p, "tiles")} ${await out(p, "boxes")}`);
+    noErrors(p, "tile"); await p.close();
+
+    p = await open(b, "/construction/flooring-calculator.html");
+    check("flooring: 180 ft² +10% at 20 ft²/box = 10 boxes", (await out(p, "boxes")).startsWith("10 boxes"), await out(p, "boxes"));
+    noErrors(p, "flooring"); await p.close();
+
+    p = await open(b, "/construction/drywall-calculator.html");
+    check("drywall: 12×10×8 room + ceiling − 40 ft² = 15 sheets", (await out(p, "sheets")) === "15 sheets", await out(p, "sheets"));
+    noErrors(p, "drywall"); await p.close();
+
+    p = await open(b, "/construction/brick-calculator.html");
+    check("brick: 20×8 ft US modular +5% = 1,134", (await out(p, "count")) === "1,134 units", await out(p, "count"));
+    noErrors(p, "brick"); await p.close();
+
+    p = await open(b, "/construction/asphalt-calculator.html");
+    await set(p, '[name="waste"]', 0);
+    check("asphalt: 50×12 ft × 2 in = 7.25 US tons", (await out(p, "tons")).startsWith("7.25 US tons"), await out(p, "tons"));
+    noErrors(p, "asphalt"); await p.close();
+
+    p = await open(b, "/engineering/watts-amps-converter.html");
+    await set(p, '[name="watts"]', 1500);
+    check("watts→amps: 1500 W / 120 V = 12.5 A", (await value(p, '[name="amps"]')) === 12.5);
+    await choose(p, '[name="system"]', "three"); await set(p, '[name="volts"]', 400); await set(p, '[name="pf"]', 0.85); await set(p, '[name="amps"]', 10);
+    check("amps→watts: 3-phase 400 V 10 A pf 0.85 ≈ 5889 W", close(await value(p, '[name="watts"]'), Math.sqrt(3) * 4000 * 0.85, 0.01));
+    noErrors(p, "watts amps"); await p.close();
+
+    p = await open(b, "/engineering/ohms-law-calculator.html");
+    check("ohm: 12 V, 2 A → 6 Ω, 24 W", (await value(p, '[data-q="R"]')) === 6 && (await value(p, '[data-q="P"]')) === 24);
+    await set(p, '[data-q="R"]', 4);
+    check("ohm: then R = 4 keeps I = 2 → 8 V, 16 W", (await value(p, '[data-q="V"]')) === 8 && (await value(p, '[data-q="P"]')) === 16);
+    noErrors(p, "ohms law"); await p.close();
+
+    p = await open(b, "/engineering/electricity-cost-calculator.html");
+    check("cost: 1500 W × 4 h × $0.17 = $30.60/month", (await out(p, "month")) === "180 kWh · $30.60", await out(p, "month"));
+    noErrors(p, "electricity cost"); await p.close();
+
+    p = await open(b, "/engineering/wire-size-calculator.html");
+    check("wire size: 20 A 120 V 50 ft 3% → AWG 12", (await out(p, "awg")).startsWith("AWG 12 "), await out(p, "awg"));
+    noErrors(p, "wire size"); await p.close();
+  },
 };
 
 (async () => {
