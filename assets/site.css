@@ -379,5 +379,56 @@ body.tv-site > main,body.tv-site > .tv-main{padding-top:14px}
 .tv-steps{margin:0 0 6px;padding-left:22px}
 .tv-steps li{font-size:15.5px;line-height:1.7;color:#43554e;margin-bottom:4px}
 
+/* ------------------------------------------------------------ everyday calculators and gauges */
+.tv-calc{width:100%;box-sizing:border-box;background:var(--tv-surface-2);border:1px solid var(--tv-line);border-radius:16px;padding:20px;display:grid;gap:16px}
+.tv-site .tv-calc-h{font-size:16px;font-weight:800;margin:6px 0 0;color:var(--tv-ink)}
+.tv-site .tv-in{box-sizing:border-box;min-width:0;padding:10px 12px;border:1.5px solid #c9dbd4;border-radius:10px;background:#fff;font:600 16px/1.3 var(--tv-font);color:var(--tv-ink);margin:0;height:auto}
+.tv-site .tv-in:focus{outline:none;border-color:var(--tv-brand);box-shadow:0 0 0 3px rgba(11,143,120,.14)}
+.tv-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 14px;background:#fff;border:1px solid var(--tv-line);border-radius:12px;font-size:15px;color:#34463f}
+.tv-row .tv-in{width:110px}
+.tv-row select.tv-in{width:auto}
+.tv-eq{color:#7d918a;font-size:18px}
+.tv-out{font-weight:800;color:var(--tv-brand-strong);font-size:17px}
+.tv-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+.tv-field{display:grid;gap:6px}
+.tv-field > span{font-size:13px;font-weight:700;color:#34463f}
+.tv-field .tv-in{width:100%}
+.tv-check{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#34463f;cursor:pointer}
+.tv-check input{width:18px;height:18px;accent-color:var(--tv-brand)}
+.tv-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tv-stat{display:grid;gap:4px;padding:14px 16px;background:#fff;border:1px solid var(--tv-line);border-radius:12px}
+.tv-stat > span{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6a7d76}
+.tv-stat .tv-out{font-size:16px;line-height:1.4}
+.tv-stat-big{grid-column:1/-1;background:var(--tv-brand-soft);border-color:#bfe3d7}
+.tv-stat-big .tv-out{font-size:24px;letter-spacing:-.3px}
+.tv-error{margin:0;color:#a23b3b;font-weight:600;font-size:14px}
+.tv-error:empty{display:none}
+.tv-timecard .tv-in{width:100%;min-width:92px;padding:8px 10px;font-size:15px}
+.tv-timecard td{vertical-align:middle}
+.tv-gpa .tv-in{width:100%;padding:8px 10px;font-size:15px}
+.tv-gpa td:first-child{min-width:150px}
+.tv-site .tv-gpa [data-grade]{min-width:84px}
+.tv-site .tv-gpa [data-credits]{min-width:86px}
+.tv-site .tv-gpa [data-level]{min-width:140px}
+@media (max-width:640px){.tv-gpa td:first-child{min-width:110px}}
+.tv-gpa .tv-w{display:none}
+.tv-weighted .tv-gpa .tv-w{display:table-cell}
+.tv-del{width:34px;height:34px;border-radius:8px;border:1px solid var(--tv-line);background:#fff;color:#4b5d56;cursor:pointer}
+.tv-del:hover{border-color:#c98a8a;color:#a23b3b}
+.tv-report{margin:0;padding-left:20px;font-size:14px;color:#43554e;display:grid;gap:4px}
+@media (max-width:640px){.tv-row .tv-in{width:96px}.tv-row{font-size:14px}}
+@media (max-width:640px){
+  .tv-timecard thead{display:none}
+  .tv-timecard,.tv-timecard tbody{display:block;width:100%}
+  .tv-site .tv-timecard .tv-in{min-width:0}
+  .tv-timecard tr[data-day]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;padding:12px;border-bottom:1px solid var(--tv-line)}
+  .tv-timecard tr[data-day]:last-child{border-bottom:0}
+  .tv-site .tv-timecard td{display:block;border:0;padding:0;white-space:normal}
+  .tv-timecard td:first-child{grid-column:1/-1;font-weight:800}
+  .tv-timecard td[data-label]::before{content:attr(data-label);display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--tv-muted)}
+  .tv-timecard td[data-total]{align-self:center;font-weight:700;color:var(--tv-brand-strong)}
+  .tv-table tbody tr.tv-x td,.tv-timecard tbody tr:nth-child(even) td{background:transparent}
+}
+
 /* ------------------------------------------------------------ print */
 @media print{#tv-header,#tv-footer,#tv-crumbs,#tv-skip{display:none!important}body.tv-site{background:#fff!important}}

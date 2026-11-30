@@ -226,6 +226,67 @@ const tests = {
     check("height: 170 cm → 5 ft 6.93 in", (await value(p, "#conv-ft")) === 5 && close(await value(p, "#conv-in"), 170 / 2.54 - 60, 0.006));
     noErrors(p, "height"); await p.close();
   },
+  async everyday(b) {
+    const out = async (p, key) => (await p.locator(`[data-out="${key}"]`).first().textContent()).trim();
+    let p = await open(b, "/calculators/percentage-calculator.html");
+    check("percentage: 15% of 80 = 12", (await out(p, "r1")) === "12");
+    check("percentage: 30 is 25% of 120", (await out(p, "r2")) === "25%");
+    check("percentage: 80 → 100 is +25%", (await out(p, "r3")).startsWith("+25%"));
+    check("percentage: 200 − 15% = 170", (await out(p, "r4")) === "170");
+    check("percentage: difference 40 vs 60 = 40%", (await out(p, "r5")) === "40%");
+    await set(p, '[name="f3"]', 100); await set(p, '[name="t3"]', 80);
+    check("percentage: 100 → 80 is −20%", (await out(p, "r3")).startsWith("-20%"));
+    noErrors(p, "percentage"); await p.close();
+
+    p = await open(b, "/calculators/age-calculator.html");
+    await set(p, '[name="on"]', "2026-11-30");
+    check("age: 1990-06-15 on 2026-11-30", (await out(p, "main")) === "36 years, 5 months, 15 days", await out(p, "main"));
+    check("age: born on a Friday", (await out(p, "weekday")) === "Friday");
+    await set(p, '[name="dob"]', "2004-02-29"); await set(p, '[name="on"]', "2026-02-28");
+    check("age: leap-day birthday", (await out(p, "main")) === "22 years, 0 months, 0 days", await out(p, "main"));
+    noErrors(p, "age"); await p.close();
+
+    p = await open(b, "/calculators/date-calculator.html");
+    await set(p, '[name="start"]', "2026-03-01"); await set(p, '[name="end"]', "2026-06-01");
+    check("date: 1 Mar → 1 Jun 2026 = 92 days", (await out(p, "days")) === "92 days");
+    await p.locator('[name="inclusive"]').check(); await p.waitForTimeout(80);
+    check("date: inclusive = 93 days", (await out(p, "days")) === "93 days");
+    await set(p, '[name="base"]', "2026-11-30");
+    check("date: +90 days = 28 Feb 2027", (await out(p, "result")) === "Sunday, February 28, 2027", await out(p, "result"));
+    noErrors(p, "date"); await p.close();
+
+    p = await open(b, "/calculators/time-card-calculator.html");
+    check("time card: 5 × (9:00–17:30 − 30 min) = 40 h", (await out(p, "total")) === "40:00 (40 hours)", await out(p, "total"));
+    await set(p, '[name="rate"]', 20);
+    check("time card: pay $800", (await out(p, "pay")) === "$800");
+    await set(p, "tr[data-day] [data-end]", "19:30");
+    check("time card: 2 h overtime → $860", (await out(p, "overtime")) === "2 h" && (await out(p, "pay")) === "$860", `${await out(p, "overtime")} ${await out(p, "pay")}`);
+    noErrors(p, "time card"); await p.close();
+
+    p = await open(b, "/calculators/gpa-calculator.html");
+    check("GPA: A·3, B+·4, A−·3, B·3 = 3.48", (await out(p, "gpa")) === (45.3 / 13).toFixed(2), await out(p, "gpa"));
+    await set(p, '[name="pgpa"]', 3.2); await set(p, '[name="pcredits"]', 60);
+    check("GPA: cumulative", (await out(p, "cum")) === ((3.2 * 60 + 45.3) / 73).toFixed(2), await out(p, "cum"));
+    noErrors(p, "GPA"); await p.close();
+
+    p = await open(b, "/calculators/final-grade-calculator.html");
+    check("final grade: 85 → 90 with 25% final needs 105%", (await out(p, "need")) === "105%");
+    check("final grade: 80% needs 65%", (await out(p, "t80")) === "65%");
+    noErrors(p, "final grade"); await p.close();
+
+    p = await open(b, "/converters/wire-gauge-converter.html");
+    check("wire: AWG 12 = 2.053 mm", (await out(p, "awg-d")).startsWith("2.053 mm"), await out(p, "awg-d"));
+    check("wire: 2.5 mm² → nearest AWG 13", (await out(p, "mm2-awg")).startsWith("Nearest: AWG 13"), await out(p, "mm2-awg"));
+    check("wire: SWG 14 = 2.032 mm", (await out(p, "swg-d")).startsWith("2.032 mm"));
+    noErrors(p, "wire gauge"); await p.close();
+
+    p = await open(b, "/converters/sheet-metal-gauge-chart.html");
+    check("sheet: 16 ga steel = 1.519 mm", (await out(p, "thick")).startsWith("1.519 mm"), await out(p, "thick"));
+    check("sheet: 1.5 mm steel → 16 gauge", (await out(p, "from-mm")).startsWith("16 gauge"));
+    await choose(p, '[name="material"]', "aluminum");
+    check("sheet: 16 ga aluminum = 1.29 mm", (await out(p, "thick")).startsWith("1.29 mm"), await out(p, "thick"));
+    noErrors(p, "sheet gauge"); await p.close();
+  },
 };
 
 (async () => {
