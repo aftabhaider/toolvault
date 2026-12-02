@@ -1,6 +1,6 @@
 // Interactive widgets for the building-material calculators (scripts/tools.mjs
 // generates the markup). Inputs are converted to metres before calling the engine.
-import { FT, IN, M2_PER_FT2, BULK_DENSITY, bulkVolume, bagsFor, tiles, flooring, drywall, masonry, asphalt } from "./materials-engine.js";
+import { FT, IN, M2_PER_FT2, BULK_DENSITY, bulkVolume, bagsFor, tiles, flooring, drywall, masonry, asphalt, fence, deck, joistSize } from "./materials-engine.js";
 
 const root = document.querySelector("[data-mat]");
 const TOOL = root?.dataset.mat;
@@ -70,6 +70,30 @@ const TOOLS = {
     const r = asphalt({ areaM2: m("l", "long") * m("w", "long"), thicknessM: m("t", "short"), densityTPerM3: density, wastePercent: v("waste") });
     show("tons", `${f(r.shortTons)} US tons · ${f(r.tonnes)} tonnes`);
     show("vol", `${f(r.yd3)} yd³ · ${f(r.m3)} m³`);
+  },
+  fence() {
+    const r = fence({ lengthM: m("l", "long"), heightM: m("h", "long"), postSpacingM: m("spacing", "long"), railsPerSection: v("rails"), picketWidthM: m("pw", "short"), picketGapM: m("gap", "short"), gates: v("gates"), gateWidthM: m("gw", "long"), corners: v("corners"), holeDiameterM: m("hd", "short"), holeDepthM: m("hdepth", "short"), postWidthM: m("post", "short") });
+    const len = x => (sys === "imp" ? `${f(x / FT, 1)} ft` : `${f(x, 2)} m`);
+    show("posts", `${r.posts} posts`); show("postlen", `${len(r.postLengthM)} each (above ground + in ground)`);
+    show("rails", `${r.rails} rails, ${len(m("spacing", "long"))} long`);
+    show("pickets", r.pickets ? `${r.pickets.toLocaleString("en-US")} pickets` : "Enter a picket width");
+    const bag = raw("bag"), bagM3 = bag.endsWith("kg") ? { "20kg": 0.010, "25kg": 0.012 }[bag] : Number(bag) * FT ** 3;
+    show("concrete", sys === "imp" ? `${f(r.concreteM3 / FT ** 3, 1)} ft³ (${f(r.perHoleM3 / FT ** 3, 2)} ft³ per hole)` : `${f(r.concreteM3, 3)} m³ (${f(r.perHoleM3 * 1000, 1)} L per hole)`);
+    show("bags", r.perHoleM3 ? `${bagsFor(r.concreteM3, bagM3)} bags (${bagsFor(r.perHoleM3, bagM3)} per hole)` : "Enter the hole size");
+  },
+  deck() {
+    const sp = raw("spacing"), spacingM = sp.endsWith("mm") ? Number(sp.slice(0, -2)) / 1000 : Number(sp.slice(0, -2)) * IN;
+    const r = deck({ widthM: m("l", "long"), projectionM: m("p", "long"), joistSpacingM: spacingM, boardWidthM: m("bw", "short"), boardGapM: m("gap", "short"), boardLengthM: m("blen", "long"), wastePercent: v("waste") });
+    const len = x => (sys === "imp" ? `${f(x / FT, 1)} ft` : `${f(x, 2)} m`);
+    show("boards", `${r.boards} boards`); show("linear", `${len(r.boardM)} of decking in ${r.rows} rows`);
+    show("area", sys === "imp" ? `${f(r.areaM2 / M2_PER_FT2, 1)} ft²` : `${f(r.areaM2, 2)} m²`);
+    show("joists", `${r.joists} joists × ${len(r.joistLengthM)}, plus ${len(r.rimM)} rim board`);
+    show("fixings", `≈ ${r.screws.toLocaleString("en-US")} deck screws · ${r.hangers} joist hangers`);
+    const col = [12, 16, 24].find(c => spacingM <= c * IN + 1e-6);
+    const js = col ? joistSize(r.joistLengthM, col, raw("species")) : null;
+    show("size", !col ? "Spacing over 24 in: not covered by the span table"
+      : js ? `${js.size} joists (max span ${js.label} at ${col} in o.c.)`
+      : `Span too long for 2x12 at ${col} in o.c.: add a beam to shorten the joist span`);
   },
 };
 

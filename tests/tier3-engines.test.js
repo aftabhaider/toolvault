@@ -98,3 +98,36 @@ test("cable size by voltage drop", () => {
   const s = cableSizeForDrop({ sourceV: 120, targetPercent: 3, currentA: 20, lengthM: 15, system: "single" });
   assert.deepEqual([s.awg.gauge, s.metricMm2], [12, 4]);
 });
+
+import { fence, deck, joistSize } from "../construction/materials-engine.js";
+
+test("fence: 100 ft, 8 ft spacing, one 4 ft gate", () => {
+  const f = fence({ lengthM: 100 * FT, heightM: 6 * FT, postSpacingM: 8 * FT, railsPerSection: 3, picketWidthM: 5.5 * IN, picketGapM: 0.5 * IN, gates: 1, gateWidthM: 4 * FT, holeDiameterM: 10 * IN, holeDepthM: 24 * IN, postWidthM: 3.5 * IN });
+  approx(f.runM, 96 * FT);
+  assert.equal(f.sections, 12);
+  assert.equal(f.posts, 14);
+  assert.equal(f.rails, 36);
+  assert.equal(f.pickets, 192); // 1152 in ÷ 6 in
+  approx(f.postLengthM, 8 * FT);
+  // (π·5² − 3.5²)·24 in³ = 1590.0 in³ per hole.
+  approx(f.perHoleM3, (Math.PI * 25 - 12.25) * 24 * IN ** 3, 1e-9);
+  assert.throws(() => fence({ lengthM: 1, postSpacingM: 2, gates: 1, gateWidthM: 2 }), /wider/);
+});
+
+test("deck: 16 × 12 ft, joists 16 in o.c., 5.5 in boards, 16 ft lengths", () => {
+  const d = deck({ widthM: 16 * FT, projectionM: 12 * FT, joistSpacingM: 16 * IN, boardWidthM: 5.5 * IN, boardGapM: 0.125 * IN, boardLengthM: 16 * FT, wastePercent: 10 });
+  approx(d.areaM2, 192 * M2_PER_FT2);
+  assert.equal(d.joists, 13);           // 192 in ÷ 16 + 1
+  assert.equal(d.rows, 26);             // 144 ÷ 5.625 = 25.6
+  approx(d.boardM, 26 * 16 * FT);
+  assert.equal(d.boards, 29);           // 416 ft × 1.1 ÷ 16
+  assert.equal(d.screws, 26 * 13 * 2);
+});
+
+test("joist span lookup", () => {
+  assert.equal(joistSize(12 * FT, 16, "southern-pine").size, "2x10"); // 2x8 max 11′-10″
+  assert.equal(joistSize(11 * FT, 16, "southern-pine").size, "2x8");
+  assert.equal(joistSize(15.5 * FT, 16, "df-hf-spf").size, "2x12");   // max 15′-9″
+  assert.equal(joistSize(16 * FT, 16, "df-hf-spf"), null);             // needs a beam
+  assert.equal(joistSize(8 * FT, 24, "southern-pine").size, "2x8");    // 2x6 max 7′-7″
+});
