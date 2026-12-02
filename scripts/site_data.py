@@ -8,6 +8,8 @@ tool, add it to its section here and run `npm run seo`.
 # Line icons drawn on a 24×24 grid (stroke only), so they look the same on
 # every device, unlike emoji.
 ICONS = {
+    "fence": '<path d="M5 20V7l2-3 2 3v13M15 20V7l2-3 2 3v13M3 10h18M3 16h18"/>',
+    "deck": '<path d="M3 9h18M3 13h18M3 17h18M6 9v11M18 9v11"/><path d="M3 9l3-4h12l3 4"/>',
     "tile": '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/>',
     "brick": '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 9.7h18M3 14.3h18M9 5v4.7M15 5v4.7M6 9.7v4.6M12 9.7v4.6M18 9.7v4.6M9 14.3V19M15 14.3V19"/>',
     "truck": '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
@@ -69,8 +71,8 @@ SECTIONS = [
     {
         "label": "Construction", "hub": "/construction/", "icon": "block",
         "h1": "Construction Calculators & Estimating Tools",
-        "intro": "Free calculators for concrete, cubic yards, topsoil, gravel, mulch, tile, flooring, drywall, brick, asphalt, paint, stairs, roof pitch and lumber. Enter metric or imperial measurements and get quantities, weights and costs, with the formula behind every result.",
-        "summary": "Material quantities for concrete, soil, tile, flooring, drywall, brick, asphalt and more.",
+        "intro": "Free calculators for concrete, cubic yards, topsoil, gravel, mulch, tile, flooring, drywall, brick, asphalt, fences, decks, paint, stairs, roof pitch and lumber. Enter metric or imperial measurements and get quantities, weights and costs, with the formula behind every result.",
+        "summary": "Material quantities for concrete, soil, tile, flooring, drywall, brick, fences, decks and more.",
         "tools": [
             ("Concrete Calculator", "/construction/concrete-calculator", "Slabs, footings, walls and columns",
              "Concrete volume, weight, bags and cost for slabs, footings, walls and round columns.", "block",
@@ -114,6 +116,12 @@ SECTIONS = [
             ("Asphalt Calculator", "/construction/asphalt-calculator", "Tons for a driveway",
              "Tons of hot-mix asphalt for a driveway, path or patch.", "roof",
              "asphalt blacktop tarmac driveway tons paving", "tool"),
+            ("Fence Calculator", "/construction/fence-calculator", "Posts, rails, pickets, concrete",
+             "Fence posts, rails, pickets and concrete bags from length, spacing and gates.", "fence",
+             "fence posts rails pickets privacy fence wood fence concrete post spacing", "tool"),
+            ("Deck Calculator", "/construction/deck-calculator", "Boards, joists and joist size",
+             "Decking boards, joists, hangers and screws, with joist size from the span table.", "deck",
+             "deck decking boards joists joist span joist size screws composite", "tool"),
             ("How to Calculate Concrete", "/construction/how-to-calculate-concrete", "Step-by-step guide",
              "Concrete volume formulas for slabs, footings and round forms, with worked examples.", "book",
              "how to calculate concrete volume slab footing yards guide formula", "guide"),

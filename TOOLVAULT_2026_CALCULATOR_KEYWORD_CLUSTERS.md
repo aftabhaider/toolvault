@@ -192,7 +192,7 @@ Tier 2 — everyday tools (high demand; some queries also get a Google answer bo
 5. GPA calculator and final grade calculator
 6. Gauge converter: wire gauge (AWG ↔ mm² ↔ diameter, SWG) and sheet metal gauge (gauge ↔ mm/in thickness for steel, galvanized, aluminum and stainless — each uses a different table). Links to the voltage drop calculator.
 
-Tier 3 — deepen existing clusters (lower volume each, easiest to rank). Live 2026-11-30 except fence and deck:
+Tier 3 — deepen existing clusters (lower volume each, easiest to rank). Live 2026-11-30 (fence and deck 2026-12-02):
 - Construction: cubic yard, tile, flooring, drywall, brick/block, fence, deck, topsoil/sand, asphalt
 - Electrical: wire size, amps ↔ watts, Ohm's law, kWh electricity cost
 

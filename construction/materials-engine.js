@@ -79,3 +79,56 @@ export function asphalt({ areaM2, thicknessM, densityTPerM3 = 2.32, wastePercent
   const v = bulkVolume({ areaM2, depthM: thicknessM, wastePercent, densityTPerM3 });
   return { ...v };
 }
+
+// Wood picket fence along a run. Gates are removed from the fenced length and
+// each gate adds one post (a gate sits between two posts). Corners and ends
+// that fall between spacing marks each add one post.
+export function fence({ lengthM, heightM = 0, postSpacingM, railsPerSection = 2, picketWidthM, picketGapM = 0, gates = 0, gateWidthM = 0, corners = 0, holeDiameterM = 0, holeDepthM = 0, postWidthM = 0 }) {
+  const g = Math.max(0, Math.floor(Number(gates) || 0)), c = Math.max(0, Math.floor(Number(corners) || 0));
+  const run = pos(lengthM) - g * pos(gateWidthM);
+  if (run <= 0) throw new Error("The gates are wider than the fence.");
+  const spacing = pos(postSpacingM);
+  if (!spacing) throw new Error("Enter the post spacing.");
+  const sections = Math.ceil(run / spacing - 1e-9) + c;
+  const posts = sections + 1 + g;
+  const rails = sections * Math.max(0, Math.floor(Number(railsPerSection) || 0));
+  const pitch = pos(picketWidthM) + Math.max(0, Number(picketGapM) || 0);
+  const pickets = pos(picketWidthM) ? Math.ceil(run / pitch - 1e-9) : 0;
+  // Concrete per hole = hole cylinder minus the square post inside it.
+  const r = pos(holeDiameterM) / 2;
+  const perHoleM3 = Math.max(0, (Math.PI * r * r - pos(postWidthM) ** 2) * pos(holeDepthM));
+  return { runM: run, sections, posts, rails, pickets, postLengthM: pos(heightM) + pos(holeDepthM), perHoleM3, concreteM3: perHoleM3 * posts };
+}
+
+// Deck framing and decking for a rectangular deck. Joists run from the house
+// (ledger) out across the projection, spaced along the width; deck boards run
+// parallel to the house.
+export function deck({ widthM, projectionM, joistSpacingM, boardWidthM, boardGapM = 0, boardLengthM, wastePercent = 10 }) {
+  const w = pos(widthM), p = pos(projectionM), s = pos(joistSpacingM), bw = pos(boardWidthM), bl = pos(boardLengthM);
+  if (!w || !p) throw new Error("Enter the deck size.");
+  if (!s) throw new Error("Choose a joist spacing.");
+  if (!bw || !bl) throw new Error("Enter the board width and length.");
+  const joists = Math.ceil(w / s - 1e-9) + 1;
+  const rows = Math.ceil(p / (bw + Math.max(0, Number(boardGapM) || 0)) - 1e-9);
+  const boardM = rows * w;
+  return { areaM2: w * p, joists, joistLengthM: p, rimM: w, rows, boardM, boards: Math.ceil(boardM * waste(wastePercent) / bl - 1e-9), screws: rows * joists * 2, hangers: joists };
+}
+
+// Maximum deck joist spans (ft-in) for No. 2 lumber, 40 psf live + 10 psf
+// dead load, wet service, no cantilever: AWC DCA 6 / IRC Table R507.6.
+export const JOIST_SPANS = {
+  "southern-pine": { label: "Southern pine", "2x6": [[9, 11], [9, 0], [7, 7]], "2x8": [[13, 1], [11, 10], [9, 8]], "2x10": [[16, 2], [14, 0], [11, 5]], "2x12": [[18, 0], [16, 6], [13, 6]] },
+  "df-hf-spf": { label: "Douglas fir-larch, hem-fir, SPF", "2x6": [[9, 6], [8, 8], [7, 2]], "2x8": [[12, 6], [11, 1], [9, 1]], "2x10": [[15, 8], [13, 7], [11, 1]], "2x12": [[18, 0], [15, 9], [12, 10]] },
+};
+export const SPAN_SPACINGS_IN = [12, 16, 24];
+// Smallest joist size whose tabulated span covers `spanM` at `spacingIn`.
+export function joistSize(spanM, spacingIn, species = "southern-pine") {
+  const t = JOIST_SPANS[species], i = SPAN_SPACINGS_IN.indexOf(Number(spacingIn));
+  if (!t || i < 0) return null;
+  for (const size of ["2x6", "2x8", "2x10", "2x12"]) {
+    const [ft, inch] = t[size][i];
+    const maxM = (ft * 12 + inch) * IN;
+    if (pos(spanM) <= maxM + 1e-9) return { size, maxM, label: `${ft}′-${inch}″` };
+  }
+  return null;
+}

@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { GRADE_POINTS } from "../calculators/grade-engine.js";
 import { percentOf, whatPercent, percentChange, applyPercent, percentDifference } from "../calculators/percentage-engine.js";
 import { finalNeeded } from "../calculators/grade-engine.js";
-import { MASONRY } from "../construction/materials-engine.js";
+import { MASONRY, JOIST_SPANS, SPAN_SPACINGS_IN } from "../construction/materials-engine.js";
 import { AWG_LABELS, awgDiameterMm, awgDiameterIn, awgAreaMm2, awgCircularMils, SWG_IN, swgDiameterMm, swgAreaMm2, sheetThicknessIn, SHEET_MATERIALS } from "../converters/gauge-engine.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -179,6 +179,51 @@ const TIER3 = [
           ["Is this for asphalt millings or cold patch?", "It is set up for hot-mix asphalt. For millings or cold patch, change the density to the supplier’s figure."],
           ["How thick should a driveway be?", "Commonly 2–3 in of asphalt on a compacted gravel base of 4–8 in; follow local practice and ground conditions."]],
     related: ["/construction/gravel-calculator", "/construction/concrete-calculator", "/construction/cubic-yard-calculator", "/calculators/square-footage-calculator"],
+  },
+  {
+    slug: "fence-calculator", dir: "construction", script: "/construction/materials-ui.js",
+    title: "Fence Calculator – Posts, Rails, Pickets and Concrete",
+    h1: "Fence Calculator",
+    description: "Calculate fence posts, rails, pickets and concrete bags for a wood fence from its length, height, post spacing and gates. Imperial or metric units.",
+    intro: "Enter the fence length, post spacing, gates and picket size to get the number of posts, rails and pickets, and the concrete to set the posts.",
+    widget: () => `<div class="tv-calc" data-mat="fence">${units()}
+<div class="tv-fields">${dim("l", "Fence length", 100, "long")}${dim("h", "Fence height", 6, "long")}${dim("spacing", "Post spacing", 8, "long")}<label class="tv-field"><span>Rails per section</span>${inp("rails", 3, ' min="0" step="1"')}</label></div>
+<div class="tv-fields"><label class="tv-field"><span>Number of gates</span>${inp("gates", 1, ' min="0" step="1"')}</label>${dim("gw", "Gate width", 4, "long")}<label class="tv-field"><span>Corners</span>${inp("corners", 0, ' min="0" step="1"')}</label>${dim("pw", "Picket width", 5.5, "short")}${dim("gap", "Gap between pickets", 0.5, "short")}</div>
+<div class="tv-fields">${dim("post", "Post width", 3.5, "short")}${dim("hd", "Hole diameter", 10, "short")}${dim("hdepth", "Hole depth", 24, "short")}
+<label class="tv-field"><span>Concrete bag</span><select class="tv-in" name="bag"><option value="0.3">40 lb (0.30 ft³)</option><option value="0.45">60 lb (0.45 ft³)</option><option value="0.6" selected>80 lb (0.60 ft³)</option><option value="20kg">20 kg (≈10 L)</option><option value="25kg">25 kg (≈12 L)</option></select></label></div>${err}
+<div class="tv-stats">${stat("Posts", "posts", true)}${stat("Post length", "postlen")}${stat("Rails", "rails")}${stat("Pickets", "pickets")}${stat("Concrete", "concrete")}${stat("Concrete bags", "bags")}</div></div>`,
+    formula: ["Sections = (fence length − gate widths) ÷ post spacing, rounded up, plus one per corner", "Posts = sections + 1 + one per gate; rails = sections × rails per section", "Pickets = fenced length ÷ (picket width + gap); concrete per hole = (π × (diameter ÷ 2)² − post width²) × depth"],
+    example: () => "A 100 ft fence with one 4 ft gate has 96 ft of fencing. At 8 ft spacing that is 12 sections: 14 posts, 36 rails (3 per section) and 192 pickets 5½ in wide with ½ in gaps. A 10 in × 24 in hole around a 4 × 4 post takes 0.92 ft³ of concrete, about 2 bags of 80 lb per post.",
+    about: [["Post depth", "A common rule is to bury about one third of the post’s length, typically 24–36 in (60–90 cm) for a 6 ft fence, and always below the local frost line. Holes are usually about three times the post width."],
+            ["Gates and corners", "Each gate needs a post on both sides, so it adds one post. Corners and changes of direction usually need a post of their own; enter them so the extra posts and sections are counted. Gates themselves (frames, hinges, latches) are not included in the rail and picket count."]],
+    faq: [["How many fence posts do I need?", "Divide the fence length by the post spacing, round up, and add one. Add one more for each gate and corner."],
+          ["What is the standard fence post spacing?", "6–8 ft (1.8–2.4 m) for wood fences; 8 ft is the most common because rails come in 8 ft lengths."],
+          ["How many rails does a fence need?", "Two rails for fences up to about 4 ft tall, three for 5–6 ft fences, and sometimes four for taller fences."],
+          ["How much concrete per fence post?", "For a 4 × 4 post in a 10 in × 24 in hole, about 0.92 ft³: two 80 lb bags (0.60 ft³ each) or three 60 lb bags (0.45 ft³ each)."]],
+    related: ["/construction/concrete-calculator", "/construction/deck-calculator", "/construction/board-foot-calculator", "/construction/paint-calculator"],
+  },
+  {
+    slug: "deck-calculator", dir: "construction", script: "/construction/materials-ui.js",
+    title: "Deck Calculator – Decking Boards, Joists, Screws and Joist Size",
+    h1: "Deck Calculator",
+    description: "Calculate decking boards, joists, joist hangers and screws for a rectangular deck, and the joist size for the span from the IRC deck span table. Imperial or metric.",
+    intro: "Enter the deck size, joist spacing and board size to get the decking boards, joists and fixings, plus the smallest joist size the deck span table allows.",
+    widget: () => `<div class="tv-calc" data-mat="deck">${units()}
+<div class="tv-fields">${dim("l", "Width along the house", 16, "long")}${dim("p", "Projection from the house", 12, "long")}
+<label class="tv-field"><span>Joist spacing</span><select class="tv-in" name="spacing"><option value="12in">12 in (305 mm)</option><option value="16in" selected>16 in (406 mm)</option><option value="24in">24 in (610 mm)</option><option value="400mm">400 mm</option><option value="450mm">450 mm</option><option value="600mm">600 mm</option></select></label>
+<label class="tv-field"><span>Wood species</span><select class="tv-in" name="species">${Object.entries(JOIST_SPANS).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join("")}</select></label></div>
+<div class="tv-fields">${dim("bw", "Board width", 5.5, "short")}${dim("gap", "Gap between boards", 0.125, "short")}${dim("blen", "Board length", 16, "long")}${pct("waste", "Waste allowance", 10)}</div>${err}
+<div class="tv-stats">${stat("Decking boards", "boards", true)}${stat("Deck area", "area")}${stat("Decking", "linear")}${stat("Joists", "joists")}${stat("Joist size (span table)", "size")}${stat("Fixings", "fixings")}</div></div>`,
+    formula: ["Joists = width ÷ joist spacing, rounded up, + 1", "Board rows = projection ÷ (board width + gap), rounded up; boards = rows × width × (1 + waste) ÷ board length", "Screws ≈ 2 per board per joist"],
+    example: () => "A 16 × 12 ft deck with joists at 16 in needs 13 joists 12 ft long. With 5½ in boards and ⅛ in gaps there are 26 rows of 16 ft: 416 ft of decking, or 29 boards of 16 ft with 10% waste. In southern pine, 2x10 joists are needed for a 12 ft span at 16 in (2x8 reaches only 11′-10″).",
+    chart: () => `<h2>Deck joist span table</h2><p>Maximum joist span, No. 2 grade, 40 psf live + 10 psf dead load, wet service, no cantilever (AWC DCA 6, IRC Table R507.6).</p>${Object.values(JOIST_SPANS).map(t => `<h3>${esc(t.label)}</h3>${table(["Joist", ...SPAN_SPACINGS_IN.map(s => `${s} in o.c.`)], ["2x6", "2x8", "2x10", "2x12"].map(z => [z, ...t[z].map(([ft, i]) => `${ft}′-${i}″`)]))}`).join("")}`,
+    about: [["Joist span and beams", "The joist size assumes the joists span from a ledger on the house to a beam at the outer edge, with no cantilever. Deeper decks need an intermediate beam, and the beams, posts and footings must be sized separately from your local code or a deck guide such as AWC DCA 6."],
+            ["Metric spacing", "For 400, 450 and 600 mm spacing the table column for the next wider spacing (16 or 24 in) is used, which is conservative. Span tables for European timber grades (C16, C24) differ; check national guidance such as TRADA in the UK."]],
+    faq: [["How many deck boards do I need?", "Divide the deck’s projection by the board width plus gap to get the rows, multiply by the deck width for the length of decking, add 10% and divide by the board length."],
+          ["How far apart should deck joists be?", "16 in (400 mm) on centre is standard. Composite decking and diagonal boards often need 12 in; check the board manufacturer’s spacing."],
+          ["How far can a 2x8 deck joist span?", "In southern pine at 16 in on centre, 11′-10″; in Douglas fir-larch, hem-fir or SPF, 11′-1″ (No. 2 grade, 40 psf live load)."],
+          ["Do I need a permit for a deck?", "Usually yes for attached decks or decks more than about 30 in above the ground. Check with your local building department."]],
+    related: ["/construction/fence-calculator", "/construction/board-foot-calculator", "/construction/concrete-calculator", "/calculators/square-footage-calculator"],
   },
   {
     slug: "watts-amps-converter", dir: "engineering", script: "/engineering/electrical-ui.js",

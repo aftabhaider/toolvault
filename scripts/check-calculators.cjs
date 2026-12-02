@@ -323,6 +323,21 @@ const tests = {
     check("asphalt: 50×12 ft × 2 in = 7.25 US tons", (await out(p, "tons")).startsWith("7.25 US tons"), await out(p, "tons"));
     noErrors(p, "asphalt"); await p.close();
 
+    p = await open(b, "/construction/fence-calculator.html");
+    check("fence: 100 ft, 1 gate → 14 posts, 36 rails, 192 pickets", (await out(p, "posts")) === "14 posts" && (await out(p, "rails")).startsWith("36 rails") && (await out(p, "pickets")) === "192 pickets", `${await out(p, "posts")} ${await out(p, "rails")} ${await out(p, "pickets")}`);
+    check("fence: 80 lb bags, 2 per hole, 22 total", (await out(p, "bags")) === "22 bags (2 per hole)", await out(p, "bags"));
+    await p.click('label:has([name="units"][value="met"])'); await p.waitForTimeout(80);
+    check("fence: metric switch keeps 14 posts", (await out(p, "posts")) === "14 posts", await out(p, "posts"));
+    noErrors(p, "fence"); await p.close();
+
+    p = await open(b, "/construction/deck-calculator.html");
+    check("deck: 16×12 ft → 29 boards, 13 joists, 2x10", (await out(p, "boards")) === "29 boards" && (await out(p, "joists")).startsWith("13 joists") && (await out(p, "size")).startsWith("2x10"), `${await out(p, "boards")} | ${await out(p, "joists")} | ${await out(p, "size")}`);
+    await set(p, '[name="p"]', 11);
+    check("deck: 11 ft span → 2x8", (await out(p, "size")).startsWith("2x8"), await out(p, "size"));
+    await set(p, '[name="p"]', 20);
+    check("deck: 20 ft span → needs a beam", (await out(p, "size")).startsWith("Span too long"), await out(p, "size"));
+    noErrors(p, "deck"); await p.close();
+
     p = await open(b, "/engineering/watts-amps-converter.html");
     await set(p, '[name="watts"]', 1500);
     check("watts→amps: 1500 W / 120 V = 12.5 A", (await value(p, '[name="amps"]')) === 12.5);
