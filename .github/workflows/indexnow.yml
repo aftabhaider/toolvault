@@ -1,0 +1,37 @@
+# After each push to main, wait for Cloudflare to deploy the changed pages,
+# then tell IndexNow (Bing, Yandex, Seznam, Naver) which URLs changed.
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths: ["**.html", "sitemap.xml"]
+  workflow_dispatch:
+    inputs:
+      all:
+        description: "Submit every URL in the sitemap"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Submit changed pages
+        if: github.event_name == 'push'
+        run: node scripts/indexnow.mjs --changed "${{ github.event.before }}"
+      - name: Submit all pages
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if [ "${{ inputs.all }}" = "true" ]; then node scripts/indexnow.mjs
+          else node scripts/indexnow.mjs --changed HEAD~1; fi
