@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { GRADE_POINTS } from "../calculators/grade-engine.js";
 import { percentOf, whatPercent, percentChange, applyPercent, percentDifference } from "../calculators/percentage-engine.js";
 import { finalNeeded } from "../calculators/grade-engine.js";
+import { toRoman } from "../converters/roman-engine.js";
 import { MASONRY, JOIST_SPANS, SPAN_SPACINGS_IN } from "../construction/materials-engine.js";
 import { AWG_LABELS, awgDiameterMm, awgDiameterIn, awgAreaMm2, awgCircularMils, SWG_IN, swgDiameterMm, swgAreaMm2, sheetThicknessIn, SHEET_MATERIALS } from "../converters/gauge-engine.js";
 
@@ -21,7 +22,7 @@ const SITE = "https://toolvault.aftabjordan1.workers.dev";
 const ROBOTS = "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1";
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const fx = (v, d) => Number.isFinite(v) ? Number(v.toFixed(d)).toLocaleString("en-US", { maximumFractionDigits: d }) : "—";
-const HUBS = { calculators: "Calculators", converters: "Converters", construction: "Construction", engineering: "Engineering" };
+const HUBS = { calculators: "Calculators", converters: "Converters", construction: "Construction", engineering: "Engineering", text: "Text Tools" };
 
 const inp = (name, value = "", attrs = "") => `<input class="tv-in" name="${name}" type="number" inputmode="decimal" step="any" value="${value}"${attrs}>`;
 const out = key => `<output class="tv-out" data-out="${key}">—</output>`;
@@ -312,6 +313,182 @@ const TIER3 = [
   },
 ];
 
+// ------------------------------------------------------------------ Tier 4
+const txt = (name, value, attrs = "") => `<input class="tv-in" name="${name}" type="text" value="${esc(value)}"${attrs}>`;
+const area = (name, rows, ph, attrs = "") => `<textarea class="tv-in tv-textarea" name="${name}" rows="${rows}" placeholder="${esc(ph)}" spellcheck="false"${attrs}></textarea>`;
+const btn = (label, act, primary = false) => `<button type="button" class="tv-btn ${primary ? "tv-btn-primary" : "tv-btn-secondary"}" data-act="${act}">${esc(label)}</button>`;
+const check = (name, label, on = true) => `<label class="tv-check"><input type="checkbox" name="${name}"${on ? " checked" : ""}> ${esc(label)}</label>`;
+const ROMAN_YEARS = [1900, 1950, 1990, 1999, 2000, 2010, 2020, 2024, 2025, 2026, 2027, 2030];
+
+const TIER4 = [
+  {
+    slug: "roman-numeral-converter", dir: "converters", tool: "roman", icon: "units",
+    title: "Roman Numeral Converter – Numbers to Roman Numerals and Back",
+    h1: "Roman Numeral Converter",
+    description: "Convert numbers to Roman numerals and Roman numerals to numbers (1–3,999), with validation of the standard form and charts for 1–100 and years.",
+    intro: "Type a number to get its Roman numeral, or a Roman numeral to get the number. Non-standard spellings such as IIII or IC are flagged with the correct form.",
+    widget: () => `<div class="tv-calc" data-tool="roman"><div class="tv-fields">
+<label class="tv-field"><span>Number (1–3,999)</span>${inp("num", 2026, ' min="1" max="3999" step="1"')}</label>
+<label class="tv-field"><span>Roman numeral</span>${txt("rom", "MMXXVI", ' autocapitalize="characters" autocomplete="off" spellcheck="false"')}</label></div>
+<p class="tv-error" data-out="error"></p><div class="tv-stats">${stat("Result", "rsum", true)}</div></div>`,
+    formula: ["I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1,000", "A smaller symbol before a larger one is subtracted, only in the six pairs IV (4), IX (9), XL (40), XC (90), CD (400) and CM (900)"],
+    example: () => "1994 = 1000 + 900 + 90 + 4 = M + CM + XC + IV = MCMXCIV. Reading back, add each symbol and subtract a symbol when it is smaller than the next one.",
+    chart: () => `<h2>Roman numerals 1 to 100</h2>${table(["Number", "Roman", "Number", "Roman", "Number", "Roman", "Number", "Roman"], Array.from({ length: 25 }, (_, i) => [i + 1, i + 26, i + 51, i + 76].flatMap(n => [String(n), toRoman(n)])))}
+<h2>Years in Roman numerals</h2>${table(["Year", "Roman numeral"], ROMAN_YEARS.map(y => [String(y), toRoman(y)]))}
+<h2>Larger numbers</h2>${table(["Number", "Roman numeral"], [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000, 3000, 3999].map(n => [n.toLocaleString("en-US"), toRoman(n)]))}`,
+    about: [["Why the limit is 3,999", "Standard Roman numerals have no symbol above M (1,000) and repeat a symbol at most three times, so the largest number is MMMCMXCIX = 3,999. Larger values were written with a bar over a numeral (multiply by 1,000), which is not standardised. There is no Roman numeral for zero."],
+            ["IIII on clocks", "Many clock faces show 4 as IIII rather than IV. That is a design tradition; the standard modern form is IV, which this converter uses."]],
+    faq: [["What is 2026 in Roman numerals?", `MMXXVI (${"MM"} = 2,000, XX = 20, VI = 6).`],
+          ["How do you write 4 and 9 in Roman numerals?", "IV (5 − 1) and IX (10 − 1)."],
+          ["What is the largest Roman numeral?", "MMMCMXCIX, which is 3,999, in standard form."],
+          ["How do I write a date in Roman numerals?", "Convert the day, month and year separately, e.g. 14 July 2026 = XIV · VII · MMXXVI."]],
+    related: ["/calculators/date-calculator", "/converters/cm-to-inches", "/calculators/percentage-calculator", "/calculators/age-calculator"],
+  },
+  {
+    slug: "hours-calculator", dir: "calculators", tool: "hours", icon: "clock",
+    title: "Hours Calculator – Time Between Two Times and Adding Hours",
+    h1: "Hours Calculator",
+    description: "Calculate the hours and minutes between two times, including overnight and minus breaks, in h:mm and decimal hours. Or add or subtract hours from a time.",
+    intro: "Find how long it is between two times, in hours and minutes and in decimal hours, or work out what time it will be after adding or subtracting hours.",
+    widget: () => `<div class="tv-calc" data-tool="hours">
+<h2 class="tv-calc-h">Time between two times</h2>
+<div class="tv-fields"><label class="tv-field"><span>Start time</span><input class="tv-in" name="s" type="time" value="09:00"></label>
+<label class="tv-field"><span>End time</span><input class="tv-in" name="e" type="time" value="17:30"></label>
+<label class="tv-field"><span>Break (minutes)</span>${inp("brk", 30, ' min="0" step="1"')}</label></div>
+<div class="tv-stats">${stat("Duration", "dur", true)}${stat("Decimal hours", "dec")}</div>
+<h2 class="tv-calc-h">Add or subtract time</h2>
+<div class="tv-fields"><label class="tv-field"><span>Start time</span><input class="tv-in" name="t" type="time" value="22:30"></label>
+<label class="tv-field"><span>Add or subtract</span><select class="tv-in" name="sign"><option value="1">Add</option><option value="-1">Subtract</option></select></label>
+<label class="tv-field"><span>Hours</span>${inp("h", 3, ' min="0" step="1"')}</label><label class="tv-field"><span>Minutes</span>${inp("m", 45, ' min="0" step="1"')}</label></div>
+<p class="tv-error" data-out="error"></p><div class="tv-stats">${stat("Resulting time", "clock", true)}</div></div>`,
+    formula: ["Duration = end time − start time − break; if the end is earlier than the start, the period runs past midnight, so add 24 hours", "Decimal hours = hours + minutes ÷ 60 (e.g. 7 h 45 min = 7.75 h)"],
+    example: () => "From 9:00 AM to 5:30 PM is 8 h 30 min; minus a 30-minute break, 8:00 or 8.00 hours. From 10:00 PM to 6:15 AM is 8 h 15 min (8.25 hours). 10:30 PM plus 3 h 45 min is 2:15 AM the next day.",
+    chart: () => `<h2>Minutes to decimal hours</h2>${table(["Minutes", "Decimal hours", "Minutes", "Decimal hours"], Array.from({ length: 6 }, (_, i) => { const a = (i + 1) * 5, b = a + 30; return [String(a), (a / 60).toFixed(3).replace(/0+$/, "").replace(/\.$/, ""), String(b), (b / 60).toFixed(3).replace(/0+$/, "").replace(/\.$/, "")]; }))}`,
+    about: [["Decimal hours for payroll", "Payroll and invoicing usually use decimal hours: 8 h 15 min is 8.25 hours, not 8.15. Multiply decimal hours by the hourly rate to get pay. For a full week with overtime, use the time card calculator."],
+            ["Overnight shifts", "If the end time is earlier than the start time, the calculator assumes the period runs past midnight into the next day. Periods of 24 hours or more need a date; use the date calculator."]],
+    faq: [["How do I calculate hours between two times?", "Subtract the start time from the end time. If the end is earlier, add 24 hours. Subtract any unpaid break."],
+          ["How many hours is 9 to 5?", "8 hours from 9:00 AM to 5:00 PM; 7.5 hours if there is a 30-minute unpaid break."],
+          ["How do I convert minutes to decimal hours?", "Divide by 60: 15 min = 0.25 h, 30 min = 0.5 h, 45 min = 0.75 h."],
+          ["What time is 8 hours from now?", "Enter the current time in “Add or subtract time” and add 8 hours; the result shows if it falls on the next day."]],
+    related: ["/calculators/time-card-calculator", "/calculators/date-calculator", "/calculators/age-calculator", "/calculators/percentage-calculator"],
+  },
+  {
+    slug: "word-counter", dir: "text", script: "/text/text-ui.js", icon: "doc",
+    title: "Word Counter – Count Words, Characters, Sentences and Reading Time",
+    h1: "Word Counter",
+    description: "Free word counter and character counter: paste text to count words, characters with and without spaces, sentences, paragraphs, reading time and top keywords.",
+    intro: "Type or paste your text. Words, characters, sentences, paragraphs and reading time update as you type. Nothing is uploaded; the text stays in your browser.",
+    widget: () => `<div class="tv-calc" data-text="word">${area("text", 10, "Start typing or paste your text here…")}
+<div class="tv-actions">${btn("Copy text", "copy")}${btn("Clear", "clear")}</div>
+<div class="tv-stats">${stat("Words", "words", true)}${stat("Characters", "chars")}${stat("Characters (no spaces)", "nospace")}${stat("Sentences", "sentences")}${stat("Paragraphs", "paragraphs")}${stat("Reading time", "read")}${stat("Speaking time", "speak")}${stat("Average word length", "avg")}</div>
+<h2 class="tv-calc-h">Top keywords</h2><ol class="tv-keywords" data-out="top"><li>—</li></ol></div>`,
+    formula: ["Words are runs of letters or digits; contractions (don’t) and hyphenated words (well-known) count as one word", "Reading time = words ÷ 238 per minute (average silent reading speed for adults); speaking time = words ÷ 150 per minute"],
+    example: () => "A 1,000-word article takes about 1,000 ÷ 238 ≈ 4.2 minutes to read and about 6.7 minutes to read aloud.",
+    chart: () => `<h2>Common length limits</h2>${table(["Where", "Limit"], [["X (Twitter) post", "280 characters"], ["Google search title (shown)", "≈ 50–60 characters"], ["Meta description (shown)", "≈ 150–160 characters"], ["Instagram caption", "2,200 characters"], ["LinkedIn post", "3,000 characters"], ["SMS message (one part)", "160 characters (70 with emoji)"], ["College application essay (Common App)", "650 words"]])}`,
+    about: [["How words are counted", "Numbers count as words, and contractions and hyphenated compounds count as one word, as in most word processors. Word, Google Docs and this counter may differ by a word or two on unusual punctuation such as slashes or em dashes without spaces."],
+            ["Privacy", "Your text is counted on your device by JavaScript in this page. It is not sent to a server or stored."]],
+    faq: [["How many words is a page?", "About 500 words single-spaced or 250 words double-spaced, with 12-pt font and 1-inch margins."],
+          ["Do spaces count as characters?", "Usually yes. The counter shows both: characters with spaces and without."],
+          ["How long does it take to read 1,000 words?", "About 4 minutes silently, or about 7 minutes aloud."],
+          ["How many characters is 100 words?", "Roughly 500–600 characters including spaces in English, since the average word is about 4.7 letters."]],
+    related: ["/text/case-converter", "/text/password-generator", "/documents/pdf-to-word", "/text/qr-code-generator"],
+  },
+  {
+    slug: "case-converter", dir: "text", script: "/text/text-ui.js", icon: "doc",
+    title: "Case Converter – UPPER, lower, Title Case, Sentence case and more",
+    h1: "Case Converter",
+    description: "Convert text to UPPERCASE, lowercase, Title Case, Sentence case, Capitalized Case, camelCase, snake_case, kebab-case and more. Free, instant, in your browser.",
+    intro: "Paste your text and choose a case. The converted text appears below, ready to copy.",
+    widget: () => `<div class="tv-calc" data-text="case">${area("text", 7, "Type or paste text to convert…")}
+<div class="tv-case-btns">${[["upper", "UPPERCASE"], ["lower", "lowercase"], ["sentence", "Sentence case"], ["title", "Title Case"], ["capitalized", "Capitalized Case"], ["alternating", "aLtErNaTiNg"], ["inverse", "InVeRsE"], ["camel", "camelCase"], ["pascal", "PascalCase"], ["snake", "snake_case"], ["kebab", "kebab-case"], ["constant", "CONSTANT_CASE"]].map(([k, l]) => `<button type="button" class="tv-btn tv-btn-secondary" data-case="${k}">${l}</button>`).join("")}</div>
+<label class="tv-field"><span>Result</span><textarea class="tv-in tv-textarea" name="result" rows="7" readonly></textarea></label>
+<div class="tv-actions">${btn("Copy result", "copy", true)}${btn("Clear", "clear")}</div><p class="tv-note" data-out="status" aria-live="polite"></p></div>`,
+    formula: ["Title Case capitalises each word except short articles, conjunctions and prepositions (a, an, the, and, but, or, of, in, on, to…) unless they are first or last", "Sentence case lower-cases the text and capitalises the first letter of each sentence and the word “I”"],
+    example: () => "“the lord of the rings” becomes “The Lord of the Rings” in Title Case, “The lord of the rings” in Sentence case and “theLordOfTheRings” in camelCase.",
+    about: [["Title case styles", "Style guides differ on small words: AP capitalises words of four or more letters, Chicago lower-cases all prepositions. This converter follows the common rule of keeping short articles, conjunctions and prepositions lower case. Proper nouns in Sentence case need checking by hand."],
+            ["Programming cases", "camelCase and PascalCase are used for variable and class names, snake_case in Python and databases, kebab-case in URLs and CSS, and CONSTANT_CASE for constants."]],
+    faq: [["How do I change text to uppercase?", "Paste the text and choose UPPERCASE, then copy the result."],
+          ["What is sentence case?", "Only the first letter of each sentence (and proper nouns) is capitalised, like normal prose."],
+          ["What is the difference between Title Case and Capitalized Case?", "Capitalized Case capitalises every word; Title Case keeps short words such as “of” and “the” lower case."],
+          ["Is my text stored?", "No. The conversion runs in your browser and nothing is uploaded."]],
+    related: ["/text/word-counter", "/text/password-generator", "/text/random-number-generator", "/text/qr-code-generator"],
+  },
+  {
+    slug: "password-generator", dir: "text", script: "/text/text-ui.js", icon: "lock",
+    title: "Password Generator – Strong Random Passwords (Secure, Free)",
+    h1: "Password Generator",
+    description: "Generate strong random passwords in your browser with a cryptographically secure generator. Choose length, letters, numbers and symbols; see the strength in bits.",
+    intro: "Create a strong random password. It is generated on your device with the browser’s cryptographic random generator and is never sent anywhere.",
+    widget: () => `<div class="tv-calc" data-text="password">
+<div class="tv-pw"><output class="tv-out tv-mono" data-out="pw">—</output></div>
+<div class="tv-actions">${btn("Generate new", "gen", true)}${btn("Copy", "copy")}</div><p class="tv-note" data-out="status" aria-live="polite"></p>
+<div class="tv-fields"><label class="tv-field"><span>Length</span>${inp("len", 16, ' min="4" max="128" step="1"')}</label></div>
+<div class="tv-fields tv-checks">${check("lower", "Lowercase (a–z)")}${check("upper", "Uppercase (A–Z)")}${check("digits", "Numbers (0–9)")}${check("symbols", "Symbols (!@#…)")}${check("ambig", "Avoid look-alikes (I, l, 1, O, 0)", false)}</div>
+<p class="tv-error" data-out="error"></p><div class="tv-stats">${stat("Strength", "strength", true)}${stat("Entropy", "bits")}${stat("Average time to crack at 10¹² guesses/s", "crack")}</div></div>`,
+    formula: ["Entropy (bits) = length × log₂(number of possible characters)", "Each extra bit doubles the number of guesses needed; 16 characters from 87 symbols ≈ 103 bits"],
+    example: () => "A 16-character password using lower and upper case letters, digits and 25 symbols draws from 87 characters: 16 × log₂ 87 ≈ 103 bits. Even at a trillion guesses per second, searching half of 2¹⁰³ possibilities would take far longer than the age of the universe.",
+    about: [["How the passwords are made", "The generator uses crypto.getRandomValues, the browser’s cryptographically secure random source, with rejection sampling so every character is equally likely. It guarantees at least one character from each type you select, then shuffles."],
+            ["Use a password manager", "Use a different password for every account and store them in a password manager. Turn on two-factor authentication where offered; a strong password does not protect against phishing."]],
+    faq: [["How long should a password be?", "At least 12–16 random characters for online accounts; 20 or more for password managers and encryption keys."],
+          ["Is this password generator safe?", "Passwords are generated in your browser and are never transmitted or stored by ToolVault. You can even disconnect from the internet after the page loads."],
+          ["Are symbols necessary?", "They add strength per character, but length matters more. If a site rejects symbols, add four more characters instead."],
+          ["What does entropy mean?", "It measures how unpredictable the password is: n bits means about 2ⁿ possible passwords an attacker would have to try."]],
+    related: ["/text/random-number-generator", "/text/qr-code-generator", "/text/word-counter", "/text/case-converter"],
+  },
+  {
+    slug: "random-number-generator", dir: "text", script: "/text/text-ui.js", icon: "dice",
+    title: "Random Number Generator – Pick Random Numbers in a Range",
+    h1: "Random Number Generator",
+    description: "Generate random numbers between any minimum and maximum, one or many, with or without repeats, sorted or not. Uses a secure, unbiased generator. Dice and lottery presets.",
+    intro: "Choose a range and how many numbers you want. Every number in the range is equally likely; turn off repeats for raffles and lottery-style draws.",
+    widget: () => `<div class="tv-calc" data-text="random">
+<div class="tv-fields"><label class="tv-field"><span>Minimum</span>${inp("min", 1, ' step="1"')}</label><label class="tv-field"><span>Maximum</span>${inp("max", 100, ' step="1"')}</label><label class="tv-field"><span>How many numbers</span>${inp("count", 1, ' min="1" max="10000" step="1"')}</label></div>
+<div class="tv-fields tv-checks">${check("unique", "No repeats", false)}${check("sort", "Sort results", false)}</div>
+<div class="tv-case-btns"><button type="button" class="tv-btn tv-btn-secondary" data-preset="1,6,1,0">Dice 1–6</button><button type="button" class="tv-btn tv-btn-secondary" data-preset="1,10,1,0">1–10</button><button type="button" class="tv-btn tv-btn-secondary" data-preset="1,100,1,0">1–100</button><button type="button" class="tv-btn tv-btn-secondary" data-preset="0,1,1,0">Coin 0/1</button><button type="button" class="tv-btn tv-btn-secondary" data-preset="1,49,6,1">6 of 49</button></div>
+<div class="tv-actions">${btn("Generate", "gen", true)}${btn("Copy", "copy")}</div>
+<p class="tv-error" data-out="error"></p><div class="tv-stats">${stat("Result", "nums", true)}</div><p class="tv-note" data-out="status" aria-live="polite"></p></div>`,
+    formula: ["Each number = minimum + a uniform random integer from 0 to (maximum − minimum)", "Uniformity: random 32-bit values in the uneven top part of the range are discarded (rejection sampling), so no number is favoured"],
+    example: () => "For a raffle with tickets 1 to 250 and 3 prizes, set 1 to 250, 3 numbers, and tick “No repeats”: each ticket has the same 3 in 250 chance.",
+    about: [["How random is it?", "Numbers come from crypto.getRandomValues, the browser’s cryptographically secure generator, which is suitable for draws and games. For legally regulated lotteries, use the organiser’s certified process."],
+            ["Repeats", "With repeats allowed, each number is drawn independently, like rolling dice. With “No repeats”, it is like drawing tickets from a hat."]],
+    faq: [["How do I pick a random number between 1 and 10?", "Set the minimum to 1 and the maximum to 10, then press Generate."],
+          ["Can I generate numbers without duplicates?", "Yes. Tick “No repeats”. You can draw at most as many numbers as there are in the range."],
+          ["Are negative numbers allowed?", "Yes, any whole numbers, for example −50 to 50."],
+          ["Is the generator truly random?", "It is cryptographically secure pseudo-randomness seeded by your operating system, which is unpredictable for all practical purposes."]],
+    related: ["/text/password-generator", "/calculators/percentage-calculator", "/text/word-counter", "/text/qr-code-generator"],
+  },
+  {
+    slug: "qr-code-generator", dir: "text", script: "/text/text-ui.js", icon: "qr",
+    lib: "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js",
+    title: "QR Code Generator – Free, No Sign-up, PNG & SVG Download",
+    h1: "QR Code Generator",
+    description: "Create QR codes for links, text, Wi-Fi, email and phone numbers. Free with no sign-up, no expiry and no tracking; download as PNG or SVG.",
+    intro: "Choose what the QR code should contain and download it as PNG or SVG. The code is static: it encodes your content directly, so it never expires and nothing is tracked.",
+    widget: () => `<div class="tv-calc" data-text="qr"><div class="tv-qr-layout"><div>
+<div class="tv-fields"><label class="tv-field"><span>Content</span><select class="tv-in" name="kind"><option value="text">Link or text</option><option value="wifi">Wi-Fi network</option><option value="email">Email</option><option value="phone">Phone number</option></select></label></div>
+<div data-group="text">${area("text", 3, "https://example.com", ' spellcheck="false"')}</div>
+<div data-group="wifi" hidden><div class="tv-fields"><label class="tv-field"><span>Network name (SSID)</span>${txt("ssid", "")}</label><label class="tv-field"><span>Password</span>${txt("wpass", "", ' autocomplete="off"')}</label>
+<label class="tv-field"><span>Security</span><select class="tv-in" name="sec"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">No password</option></select></label></div>${check("hidden", "Hidden network", false)}</div>
+<div data-group="email" hidden><div class="tv-fields"><label class="tv-field"><span>Email address</span>${txt("to", "")}</label><label class="tv-field"><span>Subject</span>${txt("subject", "")}</label></div>${area("ebody", 2, "Message (optional)")}</div>
+<div data-group="phone" hidden><div class="tv-fields"><label class="tv-field"><span>Phone number</span>${txt("phone", "", ' inputmode="tel"')}</label></div></div>
+<div class="tv-fields"><label class="tv-field"><span>Error correction</span><select class="tv-in" name="ecc"><option value="L">Low (7%)</option><option value="M" selected>Medium (15%)</option><option value="Q">Quartile (25%)</option><option value="H">High (30%)</option></select></label>
+<label class="tv-field"><span>PNG size (px)</span><select class="tv-in" name="size"><option>256</option><option selected>512</option><option>1024</option><option>2048</option></select></label>
+<label class="tv-field"><span>Colour</span><input class="tv-in tv-color" type="color" name="fg" value="#000000"></label><label class="tv-field"><span>Background</span><input class="tv-in tv-color" type="color" name="bg" value="#ffffff"></label></div>
+<p class="tv-error" data-out="error"></p></div>
+<div class="tv-qr-preview"><canvas width="256" height="256" aria-label="QR code preview" role="img"></canvas><p class="tv-note" data-out="info"></p>
+<div class="tv-actions">${btn("Download PNG", "png", true)}${btn("Download SVG", "svg")}</div></div></div></div>`,
+    formula: ["Link or text is encoded as UTF-8 bytes; Wi-Fi uses WIFI:T:WPA;S:name;P:password;; which iPhone and Android cameras recognise", "Error correction adds redundancy so the code still scans when part of it is damaged or covered"],
+    example: () => "A Wi-Fi QR code for the network “Home” with password “sunflower22” encodes WIFI:T:WPA;S:Home;P:sunflower22;; – guests point their phone camera at it and tap to join.",
+    about: [["Static QR codes never expire", "Many QR sites create “dynamic” codes that point to their own short link, which can stop working when a trial ends. This generator makes static codes: your link or text is inside the code itself, so it works for as long as the content does."],
+            ["Printing tips", "Keep the quiet border (white margin) around the code, print at least 2 × 2 cm (0.8 in), and keep strong contrast: dark code on a light background. Use High error correction if you will place a logo over the middle. Always test-scan before printing."]],
+    faq: [["Do these QR codes expire?", "No. They are static and contain your content directly, with no redirect or tracking."],
+          ["Can I use the QR codes commercially?", "Yes. The codes are yours to use anywhere, free. QR Code is a registered trademark of DENSO WAVE."],
+          ["How do I make a QR code for Wi-Fi?", "Choose “Wi-Fi network”, enter the network name, password and security type, then download the code."],
+          ["PNG or SVG?", "PNG for documents, websites and social posts; SVG for print, because it scales to any size without blurring."]],
+    related: ["/text/password-generator", "/images/compress-image", "/text/word-counter", "/documents/merge-pdf"],
+  },
+];
+
 export const TOOLS = [
   {
     slug: "percentage-calculator", dir: "calculators", tool: "percentage", icon: "calc",
@@ -505,6 +682,7 @@ ${DAYS.map((d, i) => `<tr data-day><td>${d}</td><td data-label="Start"><input cl
     related: ["/converters/wire-gauge-converter", "/converters/mm-to-inches", "/construction/board-foot-calculator", "/converters/cm-to-inches"],
   },
   ...TIER3,
+  ...TIER4,
 ];
 
 // ------------------------------------------------------------------ rendering
@@ -513,6 +691,8 @@ const OTHER = {
   "/converters/cm-to-inches": "CM to Inches Converter", "/converters/mm-to-inches": "MM to Inches Converter",
   "/engineering/voltage-drop-calculator": "Voltage Drop Calculator", "/solar/solar-load-calculator": "Solar Load Calculator",
   "/construction/board-foot-calculator": "Board Foot Calculator",
+  "/converters/square-feet-to-square-meters": "Square Feet to Square Meters", "/converters/acres-to-hectares": "Acres to Hectares Converter",
+  "/converters/mph-to-kmh": "MPH to KM/H Converter", "/images/compress-image": "Compress Image", "/documents/merge-pdf": "Merge PDF",
   "/construction/gravel-calculator": "Gravel Calculator", "/construction/mulch-calculator": "Mulch Calculator",
   "/construction/concrete-calculator": "Concrete Calculator", "/construction/paint-calculator": "Paint Calculator",
   "/calculators/square-footage-calculator": "Square Footage Calculator", "/engineering/voltage-drop-calculator": "Voltage Drop Calculator",
@@ -540,7 +720,7 @@ ${t.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("\n")}
 </article>
 <aside class="tv-conv-aside"><h2 class="tv-aside-h">Related tools</h2><div class="tv-related">${related}</div>
 <a class="tv-aside-all" href="/${t.dir}/">All ${esc(HUBS[t.dir].toLowerCase())} →</a></aside></div>
-<script type="module" src="${script}"></script>
+${t.lib ? `<script src="${t.lib}" defer></script>\n` : ""}<script type="module" src="${script}"></script>
 <!-- /tv:tool -->`;
 }
 

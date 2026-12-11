@@ -27,7 +27,11 @@ async function open(browser, path) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, r => r.abort());
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, r => {
+    // QR library: serve a local copy when QR_LIB is set (offline runs), else fetch the CDN.
+    if (/qrcode-generator/.test(r.request().url())) return process.env.QR_LIB ? r.fulfill({ path: process.env.QR_LIB, contentType: "application/javascript" }) : r.continue();
+    return r.abort();
+  });
   await page.goto(BASE + path);
   await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelectorAll("main details").forEach(d => (d.open = true)));
@@ -360,6 +364,83 @@ const tests = {
     noErrors(p, "wire size"); await p.close();
   },
 };
+
+const tier4 = {
+  async tier4(b) {
+    const out = async (p, key) => (await p.locator(`[data-out="${key}"]`).first().textContent()).trim();
+    let p = await open(b, "/converters/square-feet-to-square-meters.html");
+    check("area: 1000 ft² = 92.90304 m²", (await value(p, "#conv-b")) === 92.90304, String(await value(p, "#conv-b")));
+    await choose(p, "#conv-b-unit", "yd2");
+    check("area: 1000 ft² = 111.111111 yd²", close(await value(p, "#conv-b"), 1000 / 9, 1e-5));
+    noErrors(p, "sq ft"); await p.close();
+
+    p = await open(b, "/converters/acres-to-hectares.html");
+    check("acres: 10 ac = 4.046856 ha", close(await value(p, "#conv-b"), 4.0468564224, 1e-6));
+    await set(p, "#conv-b", 1);
+    check("acres: 1 ha = 2.471054 ac", close(await value(p, "#conv-a"), 2.4710538, 1e-6));
+    noErrors(p, "acres"); await p.close();
+
+    p = await open(b, "/converters/mph-to-kmh.html");
+    check("speed: 60 mph = 96.56064 km/h", (await value(p, "#conv-b")) === 96.56064);
+    noErrors(p, "mph"); await p.close();
+
+    p = await open(b, "/converters/roman-numeral-converter.html");
+    check("roman: 2026 = MMXXVI", (await out(p, "rsum")) === "2,026 = MMXXVI", await out(p, "rsum"));
+    await set(p, '[name="rom"]', "mcmxciv");
+    check("roman: MCMXCIV = 1994", (await value(p, '[name="num"]')) === 1994);
+    await set(p, '[name="rom"]', "IIII");
+    check("roman: IIII rejected with IV hint", (await out(p, "error")).includes("standard form of 4 is IV"), await out(p, "error"));
+    noErrors(p, "roman"); await p.close();
+
+    p = await open(b, "/calculators/hours-calculator.html");
+    check("hours: 9:00–17:30 minus 30 = 8 h", (await out(p, "dur")).startsWith("8 h 0 min") && (await out(p, "dec")) === "8 hours", `${await out(p, "dur")} | ${await out(p, "dec")}`);
+    await set(p, '[name="s"]', "22:00"); await set(p, '[name="e"]', "06:15"); await set(p, '[name="brk"]', 0);
+    check("hours: overnight 22:00–06:15 = 8.25 h", (await out(p, "dec")) === "8.25 hours", await out(p, "dec"));
+    check("hours: 22:30 + 3:45 = 2:15 AM next day", (await out(p, "clock")) === "2:15 AM (02:15), next day", await out(p, "clock"));
+    noErrors(p, "hours"); await p.close();
+
+    p = await open(b, "/text/word-counter.html");
+    await set(p, '[name="text"]', "Hello world. Don't stop — it's well-known!\n\nSecond paragraph here?");
+    check("words: 9 words, 3 sentences, 2 paragraphs", (await out(p, "words")) === "9" && (await out(p, "sentences")) === "3" && (await out(p, "paragraphs")) === "2", `${await out(p, "words")} ${await out(p, "sentences")} ${await out(p, "paragraphs")}`);
+    noErrors(p, "word counter"); await p.close();
+
+    p = await open(b, "/text/case-converter.html");
+    await set(p, '[name="text"]', "the lord of the rings");
+    await p.click('[data-case="title"]'); await p.waitForTimeout(50);
+    check("case: title case", (await p.inputValue('[name="result"]')) === "The Lord of the Rings", await p.inputValue('[name="result"]'));
+    await p.click('[data-case="snake"]'); await p.waitForTimeout(50);
+    check("case: snake_case", (await p.inputValue('[name="result"]')) === "the_lord_of_the_rings");
+    noErrors(p, "case"); await p.close();
+
+    p = await open(b, "/text/password-generator.html");
+    const pw1 = await out(p, "pw");
+    check("password: 16 chars, all types", pw1.length === 16 && /[a-z]/.test(pw1) && /[A-Z]/.test(pw1) && /\d/.test(pw1) && /[^A-Za-z0-9]/.test(pw1), pw1);
+    await p.click('[data-act="gen"]'); await p.waitForTimeout(50);
+    check("password: new one differs", (await out(p, "pw")) !== pw1);
+    await p.uncheck('[name="symbols"]'); await set(p, '[name="len"]', 24);
+    const pw2 = await out(p, "pw");
+    check("password: 24 chars, no symbols", /^[A-Za-z0-9]{24}$/.test(pw2), pw2);
+    check("password: strength shown", (await out(p, "strength")) === "Very strong" && (await out(p, "bits")).startsWith("143 bits"), `${await out(p, "strength")} ${await out(p, "bits")}`);
+    noErrors(p, "password"); await p.close();
+
+    p = await open(b, "/text/random-number-generator.html");
+    await p.click('[data-preset="1,49,6,1"]'); await p.waitForTimeout(50);
+    const nums = (await out(p, "nums")).split(", ").map(Number);
+    check("random: 6 unique numbers in 1–49", nums.length === 6 && new Set(nums).size === 6 && nums.every(x => x >= 1 && x <= 49), nums.join());
+    await set(p, '[name="max"]', 5); await set(p, '[name="count"]', 6); await p.click('[data-act="gen"]');
+    check("random: too many unique numbers is an error", (await out(p, "error")).startsWith("Only 5"), await out(p, "error"));
+    noErrors(p, "random"); await p.close();
+
+    p = await open(b, "/text/qr-code-generator.html");
+    await p.waitForTimeout(300);
+    const dark = await p.evaluate(() => { const c = document.querySelector("[data-text] canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) k++; return k; });
+    check("qr: preview drawn", dark > 2000 && (await out(p, "info")).startsWith("Version"), `${dark} ${await out(p, "info")}`);
+    await choose(p, '[name="kind"]', "wifi"); await set(p, '[name="ssid"]', "Home");
+    check("qr: Wi-Fi needs a password", (await out(p, "error")).includes("password"), await out(p, "error"));
+    noErrors(p, "qr"); await p.close();
+  },
+};
+Object.assign(tests, tier4);
 
 (async () => {
   const browser = await chromium.launch();

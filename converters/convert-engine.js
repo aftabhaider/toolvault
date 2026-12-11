@@ -30,6 +30,17 @@ export const UNITS = {
   usgal: { kind: "volume", factor: 3.785411784, name: "US gallon", plural: "US gallons", symbol: "US gal" },
   ukgal: { kind: "volume", factor: 4.54609, name: "UK gallon", plural: "UK gallons", symbol: "UK gal" },
   // temperature (affine; see toKelvin/fromKelvin)
+  ft2: { kind: "area", factor: 0.09290304, name: "square foot", plural: "square feet", symbol: "ft²" },
+  m2: { kind: "area", factor: 1, name: "square metre", plural: "square metres", symbol: "m²" },
+  yd2: { kind: "area", factor: 0.83612736, name: "square yard", plural: "square yards", symbol: "yd²" },
+  acre: { kind: "area", factor: 4046.8564224, name: "acre", plural: "acres", symbol: "ac" },
+  ha: { kind: "area", factor: 10000, name: "hectare", plural: "hectares", symbol: "ha" },
+
+  mph: { kind: "speed", factor: 0.44704, name: "mile per hour", plural: "miles per hour", symbol: "mph" },
+  kmh: { kind: "speed", factor: 1 / 3.6, name: "kilometre per hour", plural: "kilometres per hour", symbol: "km/h" },
+  ms: { kind: "speed", factor: 1, name: "metre per second", plural: "metres per second", symbol: "m/s" },
+  knot: { kind: "speed", factor: 1852 / 3600, name: "knot", plural: "knots", symbol: "kn" },
+
   c: { kind: "temperature", name: "degree Celsius", plural: "degrees Celsius", symbol: "°C" },
   f: { kind: "temperature", name: "degree Fahrenheit", plural: "degrees Fahrenheit", symbol: "°F" },
   k: { kind: "temperature", name: "kelvin", plural: "kelvins", symbol: "K" },

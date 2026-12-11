@@ -61,6 +61,7 @@ SECTION_NAMES = {
     "business": "Business",
     "converters": "Converters",
     "images": "Image Tools",
+    "text": "Text Tools",
     "developer": "Developer",
     "education": "Education",
     "smart-tools": "Smart Tools",
