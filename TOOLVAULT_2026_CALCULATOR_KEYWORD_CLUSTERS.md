@@ -197,3 +197,9 @@ Tier 3 — deepen existing clusters (lower volume each, easiest to rank). Live 2
 - Electrical: wire size, amps ↔ watts, Ohm's law, kWh electricity cost
 
 Avoid for now: mortgage, loan, BMI/calorie, take-home pay/tax (dominated by banks and authorities; YMYL; rules change yearly).
+
+## Tier 4 (live 2026-12-11)
+- New Text Tools section (/text/): word counter, case converter, password generator, random number generator, QR code generator (static codes, PNG/SVG)
+- Converters: square feet ↔ m², acres ↔ hectares, mph ↔ km/h, Roman numerals
+- Calculators: hours calculator (time between times, add/subtract time)
+- Candidates for Tier 5: stone ↔ kg (stones + pounds input), cups to grams by ingredient, PDF page numbers / watermark / organize pages, image crop

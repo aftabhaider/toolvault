@@ -3,6 +3,8 @@
 import * as P from "./percentage-engine.js";
 import { parseDate, toISO, daysBetween, addToDate, weekdaysBetween, age, spanYMD, WEEKDAYS } from "./date-engine.js";
 import { shiftMinutes, formatHM, weekTotals } from "./time-card-engine.js";
+import { hoursBetween, addToClock } from "./hours-engine.js";
+import { toRoman, fromRoman } from "../converters/roman-engine.js";
 import { GRADE_POINTS, gpa, cumulativeGpa, finalNeeded, letterFor } from "./grade-engine.js";
 
 const root = document.querySelector("[data-tool]");
@@ -122,6 +124,37 @@ const TOOLS = {
         let v; try { v = finalNeeded(c, t, w); } catch { v = NaN; }
         show(`t${t}`, !Number.isFinite(v) ? "—" : v > 100 ? `${n(v)}% (not reachable)` : v <= 0 ? "Already secured" : `${n(v)}%`);
       }
+    });
+  },
+  roman() {
+    const num = $('[name="num"]'), rom = $('[name="rom"]');
+    const run = from => {
+      show("error", "");
+      try {
+        if (from === "num") {
+          if (!num.value.trim()) { show("rsum", "—"); return; }
+          const r = toRoman(Number(num.value)); rom.value = r; show("rsum", `${Number(num.value).toLocaleString("en-US")} = ${r}`);
+        } else {
+          if (!rom.value.trim()) { show("rsum", "—"); return; }
+          const v = fromRoman(rom.value); num.value = String(v); show("rsum", `${rom.value.trim().toUpperCase()} = ${v.toLocaleString("en-US")}`);
+        }
+      } catch (e) { show("error", e.message); show("rsum", "—"); }
+    };
+    num.addEventListener("input", () => run("num"));
+    rom.addEventListener("input", () => run("rom"));
+    run("num");
+  },
+  hours() {
+    listen(() => {
+      show("error", "");
+      try {
+        const d = hoursBetween(val("s"), val("e"), val("brk"));
+        show("dur", d ? `${Math.floor(d.minutes / 60)} h ${d.minutes % 60} min (${d.hm})` : "Enter both times");
+        show("dec", d ? `${n(d.hours, 2)} hours` : "—");
+      } catch (e) { show("error", e.message); show("dur", "—"); show("dec", "—"); }
+      const c = addToClock(val("t"), val("h"), val("m"), Number(val("sign")));
+      const day = !c ? "" : c.dayOffset === 0 ? "same day" : c.dayOffset === 1 ? "next day" : c.dayOffset === -1 ? "previous day" : c.dayOffset > 0 ? `${c.dayOffset} days later` : `${-c.dayOffset} days earlier`;
+      show("clock", c ? `${c.time12} (${c.time24}), ${day}` : "Enter a time");
     });
   },
 };
